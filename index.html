@@ -73,6 +73,9 @@
               <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
               <span id="syncStatusText">Auto-Saved</span>
             </span>
+            <button id="manualSaveAllBtn" title="Save all data to browser & cloud" class="editor-only-btn text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition flex items-center gap-1">
+              💾 Save Data
+            </button>
           </div>
           <p class="text-[11px] text-slate-400">Multi-Hull Master Schedule, Production, Inspection & Store ERP</p>
         </div>
@@ -282,7 +285,7 @@
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-4 py-2.5 bg-slate-800 text-white flex flex-wrap items-center justify-between gap-2">
           <span class="text-xs font-bold uppercase tracking-wider">Project Weightage & Section Completion Breakdown</span>
-          <span class="text-[11px] text-sky-300">Section % auto-calculates using item Weightage % from Production sheet</span>
+          <span class="text-[11px] text-sky-300">Section % auto-calculates from Production sheet tasks</span>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
@@ -290,7 +293,7 @@
               <tr>
                 <th class="py-2.5 px-3 font-bold w-12 text-center">SL</th>
                 <th class="py-2.5 px-3 font-bold">Event Description (Major Work Package)</th>
-                <th class="py-2.5 px-3 font-bold text-center">Section Weighted %</th>
+                <th class="py-2.5 px-3 font-bold text-center">Section Avg %</th>
                 <th class="py-2.5 px-3 font-bold text-center">Weightage % in respect of Total Project</th>
                 <th class="py-2.5 px-3 font-bold text-center">Completed % in respect of Total Project</th>
                 <th class="py-2.5 px-3 font-bold text-center">Start Date</th>
@@ -337,7 +340,7 @@
             <option value="GREEN">Green (100% Done)</option>
           </select>
           <button id="addCustomSectionBtn" class="editor-only-btn bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">+ Add Section</button>
-          <button id="saveProdManualBtn" class="editor-only-btn bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition">💾 Save Changes</button>
+          <button onclick="window.forceSaveAll()" class="editor-only-btn bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">💾 Save Changes</button>
           <button id="exportProdCsvBtn" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">Export CSV</button>
           <button onclick="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold px-3 py-1.5 rounded-lg transition">Print Schedule</button>
         </div>
@@ -353,8 +356,9 @@
                 <th class="py-2.5 px-2 font-semibold border-r border-slate-700 text-center">Start Date</th>
                 <th class="py-2.5 px-2 font-semibold border-r border-slate-700 text-center">End Date</th>
                 <th class="py-2.5 px-2 font-semibold border-r border-slate-700 text-center">Dur.<br><span class="text-[10px] font-normal text-slate-400">Day</span></th>
-                <th class="py-2.5 px-2 font-semibold border-r border-slate-700 text-center bg-sky-900/60 text-sky-200">Weightage<br><span class="text-[10px] font-normal text-sky-300">%</span></th>
+                <th class="py-2.5 px-2 font-semibold border-r border-slate-700 text-center bg-sky-900/50 text-sky-200">Weightage<br><span class="text-[10px] font-normal text-sky-300/80">%</span></th>
                 <th class="py-2.5 px-2 font-semibold border-r border-slate-700 text-center">Prog.<br><span class="text-[10px] font-normal text-slate-400">%</span></th>
+                <th class="py-2.5 px-2 font-semibold border-r border-slate-700 text-center bg-emerald-900/40 text-emerald-200">Comp.<br><span class="text-[10px] font-normal text-emerald-300/80">Wt %</span></th>
                 <th class="py-2.5 px-2 font-semibold border-r border-slate-700 text-center">Comp.<br><span class="text-[10px] font-normal text-slate-400">Days</span></th>
                 <th class="py-2.5 px-2.5 font-semibold border-r border-slate-700 text-center bg-slate-700/80">Sub-Stages Breakdown<br><span class="text-[10px] font-normal text-slate-300">(Auto-Calculates Progress %)</span></th>
                 <th class="py-2.5 px-2 font-semibold border-r border-slate-700 text-center bg-amber-900/40 text-amber-200">Requisition<br><span class="text-[10px] font-normal text-amber-300/80">(Col AK)</span></th>
@@ -382,7 +386,7 @@
         </div>
         <div class="flex items-center gap-2 no-print">
           <button id="addInspectionRowBtn" class="editor-only-btn bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition">+ Add Inspection / Tank Row</button>
-          <button id="saveInspManualBtn" class="editor-only-btn bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm transition">💾 Save Changes</button>
+          <button onclick="window.forceSaveAll()" class="editor-only-btn bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition">💾 Save Changes</button>
           <button onclick="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold px-3.5 py-2 rounded-lg transition">Print Inspection</button>
         </div>
       </div>
@@ -420,7 +424,7 @@
         </div>
         <div class="flex items-center gap-2 no-print">
           <button id="addStoreRowBtn" class="editor-only-btn bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition">+ Add Requisition Entry</button>
-          <button id="saveStoreManualBtn" class="editor-only-btn bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm transition">💾 Save Changes</button>
+          <button onclick="window.forceSaveAll()" class="editor-only-btn bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition">💾 Save Changes</button>
           <button onclick="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold px-3.5 py-2 rounded-lg transition">Print Requisition</button>
         </div>
       </div>
@@ -621,11 +625,6 @@
     import { getAuth, signInAnonymously, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // Local Storage Keys for Permanent Offline/Browser Persistence
-    const LS_HULLS_KEY = "shipyard_erp_hulls_v3";
-    const LS_SETTINGS_KEY = "shipyard_erp_settings_v3";
-    const LS_ACTIVE_HULL_KEY = "shipyard_erp_active_hull_v3";
-
     // --- 1. Master Shipbuilding Template (HUll-106 SPB.xlsx) ---
     const STANDARD_SECTIONS = [
       { key: "Design & Drawing", weightage: 5, stageType: "design", labels: ["Sub. to Class %", "Class Appr. %"] },
@@ -667,37 +666,37 @@
           "Delivery": 0
         },
         tasks: [
-          { id: "d1", section: "Design & Drawing", description: "General Arrangement Drawing, Lines Plan & Midship Section Drawing", startDate: "2024-09-08", endDate: "2024-12-16", weightage: 20, stages: [80, 80], progress: 80, requisition: "send", material: "N/A", remarks: "Class review" },
-          { id: "d2", section: "Design & Drawing", description: "Hull Structure & Related Production Drawing", startDate: "2024-12-15", endDate: "2024-12-20", weightage: 25, stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Approved" },
-          { id: "d3", section: "Design & Drawing", description: "Outfitting Drawings", startDate: "2024-12-16", endDate: "2024-12-21", weightage: 10, stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Approved" },
-          { id: "d4", section: "Design & Drawing", description: "Freeboard & Stability", startDate: "2024-12-17", endDate: "2024-12-22", weightage: 10, stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Approved" },
-          { id: "d5", section: "Design & Drawing", description: "Machinery Layout & Hull Piping System Drawing", startDate: "2024-12-18", endDate: "2024-12-23", weightage: 15, stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Approved" },
-          { id: "d6", section: "Design & Drawing", description: "Electrical Equipment Drawing", startDate: "2024-12-19", endDate: "2024-12-24", weightage: 10, stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Approved" },
-          { id: "d7", section: "Design & Drawing", description: "Life Saving & Fire Protection Drawing", startDate: "2024-12-20", endDate: "2024-12-25", weightage: 5, stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Approved" },
-          { id: "d8", section: "Design & Drawing", description: "Others", startDate: "2024-12-21", endDate: "2024-12-26", weightage: 5, stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Completed" },
-          { id: "h1", section: "Hull Construction/Steel Works", description: "TRANSVERSE BHD & WEB CONSTRUCTION", startDate: "2024-12-13", endDate: "2024-12-24", weightage: 25, stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "" },
-          { id: "h2", section: "Hull Construction/Steel Works", description: "Superstructures and deckhouses", startDate: "2025-01-01", endDate: "2025-01-07", weightage: 20, stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "" },
-          { id: "h3", section: "Hull Construction/Steel Works", description: "SEA CHEST DETAIL", startDate: "2025-01-01", endDate: "2025-01-04", weightage: 10, stages: [100, 100, 95, 0], progress: 74, requisition: "send", material: "In Store", remarks: "Welding near complete" },
-          { id: "h4", section: "Hull Construction/Steel Works", description: "Fender Scheme", startDate: "2025-01-01", endDate: "2025-01-15", weightage: 10, stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "" },
-          { id: "h5", section: "Hull Construction/Steel Works", description: "MAIN ENGINE & GEAR BOX FOUNDATION & Engine Room", startDate: "2025-02-15", endDate: "2025-02-28", weightage: 15, stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "" },
-          { id: "h6", section: "Hull Construction/Steel Works", description: "Stern Tube", startDate: "2025-01-01", endDate: "2025-01-18", weightage: 10, stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "" },
-          { id: "h7", section: "Hull Construction/Steel Works", description: "Steering Gear Arrangement & Rudder Construction", startDate: "2025-01-25", endDate: "2025-01-31", weightage: 10, stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "" },
-          { id: "p1", section: "Hull Piping & System", description: "Bilge & Ballast System Piping", startDate: "2024-12-26", endDate: "2025-01-20", weightage: 40, stages: [100, 100, 100, 90], progress: 98, requisition: "send", material: "In Store", remarks: "" },
-          { id: "p2", section: "Hull Piping & System", description: "Fuel Oil & Fresh Water Piping", startDate: "2025-01-05", endDate: "2025-02-10", weightage: 35, stages: [100, 95, 85, 80], progress: 90, requisition: "send", material: "In Store", remarks: "" },
-          { id: "p3", section: "Hull Piping & System", description: "Fire Main & Deck Wash System", startDate: "2025-01-15", endDate: "2025-02-25", weightage: 25, stages: [100, 80, 70, 50], progress: 75, requisition: "send", material: "In Store", remarks: "Hydro test next" },
-          { id: "m1", section: "Generator and Machineries Installation", description: "Main Propulsion Engine & Gearbox Installation", startDate: "2025-01-10", endDate: "2025-02-20", weightage: 60, stages: [100, 100, 80, 60], progress: 85, requisition: "send", material: "In Store", remarks: "Shaft alignment" },
-          { id: "m2", section: "Generator and Machineries Installation", description: "Marine Diesel Generators & Pumps Installation", startDate: "2025-01-18", endDate: "2025-02-28", weightage: 40, stages: [100, 90, 70, 50], progress: 78, requisition: "send", material: "In Store", remarks: "" },
-          { id: "o1", section: "Out Fitting works", description: "Doors, Hatches, Manholes, Windows & Skylight", startDate: "2025-01-10", endDate: "2025-02-22", weightage: 50, stages: [100, 95, 90, 75], progress: 90, requisition: "send", material: "In Store", remarks: "" },
-          { id: "o2", section: "Out Fitting works", description: "Anchor Windlass, Bollards, Railings & Mast", startDate: "2025-01-20", endDate: "2025-03-05", weightage: 50, stages: [100, 85, 70, 50], progress: 76, requisition: "send", material: "In Store", remarks: "" },
-          { id: "e1", section: "Electrical & Electrification Works", description: "Main Switchboard, Cable Tray & Power Cable Laying", startDate: "2025-01-15", endDate: "2025-03-10", weightage: 60, stages: [100, 90, 75, 40], progress: 76, requisition: "send", material: "In Store", remarks: "" },
-          { id: "e2", section: "Electrical & Electrification Works", description: "Navigation, Communication & Alarm System", startDate: "2025-02-01", endDate: "2025-03-20", weightage: 40, stages: [90, 75, 50, 20], progress: 59, requisition: "send", material: "In Transit", remarks: "" },
-          { id: "c1", section: "Civil, Interior Accessories, Carpentry & Paneling Work", description: "Accommodation Insulation, Ceiling, Bulkhead Paneling & Deck Covering", startDate: "2025-01-25", endDate: "2025-03-15", weightage: 100, stages: [100, 80, 65, 50], progress: 74, requisition: "send", material: "In Store", remarks: "" },
-          { id: "pt1", section: "Sand Blasting & Painting", description: "Hull Exterior, Underwater & Deck Sand Blasting & Coating", startDate: "2025-01-20", endDate: "2025-03-25", weightage: 100, stages: [100, 85, 60, 50], progress: 74, requisition: "send", material: "In Store", remarks: "" },
-          { id: "pr1", section: "Procurement", description: "Hull Steel Plates, Profiles & Welding Consumables", startDate: "2024-09-01", endDate: "2024-12-15", weightage: 40, stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "100% Received" },
-          { id: "pr2", section: "Procurement", description: "Main Engine, Gearbox, Propellers & Generators", startDate: "2024-09-15", endDate: "2025-01-30", weightage: 40, stages: [100, 100, 100, 90], progress: 98, requisition: "send", material: "In Store", remarks: "" },
-          { id: "pr3", section: "Procurement", description: "Navigation, Safety & Deck Machinery Equipment", startDate: "2024-10-15", endDate: "2025-03-10", weightage: 20, stages: [100, 100, 85, 70], progress: 89, requisition: "send", material: "In Transit", remarks: "" },
-          { id: "tr1", section: "Launching & Sea Trial", description: "Vessel Launching, Inclining Test, Dock Trial & Sea Trial", startDate: "2025-03-20", endDate: "2025-04-10", weightage: 100, stages: [0, 0], progress: 0, requisition: "pending", material: "N/A", remarks: "Scheduled April 2025" },
-          { id: "dl1", section: "Delivery", description: "Final Class Certificates & Vessel Handover to Owner (MPA)", startDate: "2025-04-12", endDate: "2025-04-15", weightage: 100, stages: [0, 0], progress: 0, requisition: "pending", material: "N/A", remarks: "Final Milestone" }
+          { id: "d1", section: "Design & Drawing", description: "General Arrangement Drawing, Lines Plan & Midship Section Drawing", startDate: "2024-09-08", endDate: "2024-12-16", stages: [80, 80], progress: 80, requisition: "send", material: "N/A", remarks: "Class review" },
+          { id: "d2", section: "Design & Drawing", description: "Hull Structure & Related Production Drawing", startDate: "2024-12-15", endDate: "2024-12-20", stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Approved" },
+          { id: "d3", section: "Design & Drawing", description: "Outfitting Drawings", startDate: "2024-12-16", endDate: "2024-12-21", stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Approved" },
+          { id: "d4", section: "Design & Drawing", description: "Freeboard & Stability", startDate: "2024-12-17", endDate: "2024-12-22", stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Approved" },
+          { id: "d5", section: "Design & Drawing", description: "Machinery Layout & Hull Piping System Drawing", startDate: "2024-12-18", endDate: "2024-12-23", stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Approved" },
+          { id: "d6", section: "Design & Drawing", description: "Electrical Equipment Drawing", startDate: "2024-12-19", endDate: "2024-12-24", stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Approved" },
+          { id: "d7", section: "Design & Drawing", description: "Life Saving & Fire Protection Drawing", startDate: "2024-12-20", endDate: "2024-12-25", stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Approved" },
+          { id: "d8", section: "Design & Drawing", description: "Others", startDate: "2024-12-21", endDate: "2024-12-26", stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Completed" },
+          { id: "h1", section: "Hull Construction/Steel Works", description: "TRANSVERSE BHD & WEB CONSTRUCTION", startDate: "2024-12-13", endDate: "2024-12-24", stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "" },
+          { id: "h2", section: "Hull Construction/Steel Works", description: "Superstructures and deckhouses", startDate: "2025-01-01", endDate: "2025-01-07", stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "" },
+          { id: "h3", section: "Hull Construction/Steel Works", description: "SEA CHEST DETAIL", startDate: "2025-01-01", endDate: "2025-01-04", stages: [100, 100, 95, 0], progress: 74, requisition: "send", material: "In Store", remarks: "Welding near complete" },
+          { id: "h4", section: "Hull Construction/Steel Works", description: "Fender Scheme", startDate: "2025-01-01", endDate: "2025-01-15", stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "" },
+          { id: "h5", section: "Hull Construction/Steel Works", description: "MAIN ENGINE & GEAR BOX FOUNDATION & Engine Room", startDate: "2025-02-15", endDate: "2025-02-28", stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "" },
+          { id: "h6", section: "Hull Construction/Steel Works", description: "Stern Tube", startDate: "2025-01-01", endDate: "2025-01-18", stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "" },
+          { id: "h7", section: "Hull Construction/Steel Works", description: "Steering Gear Arrangement & Rudder Construction", startDate: "2025-01-25", endDate: "2025-01-31", stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "" },
+          { id: "p1", section: "Hull Piping & System", description: "Bilge & Ballast System Piping", startDate: "2024-12-26", endDate: "2025-01-20", stages: [100, 100, 100, 90], progress: 98, requisition: "send", material: "In Store", remarks: "" },
+          { id: "p2", section: "Hull Piping & System", description: "Fuel Oil & Fresh Water Piping", startDate: "2025-01-05", endDate: "2025-02-10", stages: [100, 95, 85, 80], progress: 90, requisition: "send", material: "In Store", remarks: "" },
+          { id: "p3", section: "Hull Piping & System", description: "Fire Main & Deck Wash System", startDate: "2025-01-15", endDate: "2025-02-25", stages: [100, 80, 70, 50], progress: 75, requisition: "send", material: "In Store", remarks: "Hydro test next" },
+          { id: "m1", section: "Generator and Machineries Installation", description: "Main Propulsion Engine & Gearbox Installation", startDate: "2025-01-10", endDate: "2025-02-20", stages: [100, 100, 80, 60], progress: 85, requisition: "send", material: "In Store", remarks: "Shaft alignment" },
+          { id: "m2", section: "Generator and Machineries Installation", description: "Marine Diesel Generators & Pumps Installation", startDate: "2025-01-18", endDate: "2025-02-28", stages: [100, 90, 70, 50], progress: 78, requisition: "send", material: "In Store", remarks: "" },
+          { id: "o1", section: "Out Fitting works", description: "Doors, Hatches, Manholes, Windows & Skylight", startDate: "2025-01-10", endDate: "2025-02-22", stages: [100, 95, 90, 75], progress: 90, requisition: "send", material: "In Store", remarks: "" },
+          { id: "o2", section: "Out Fitting works", description: "Anchor Windlass, Bollards, Railings & Mast", startDate: "2025-01-20", endDate: "2025-03-05", stages: [100, 85, 70, 50], progress: 76, requisition: "send", material: "In Store", remarks: "" },
+          { id: "e1", section: "Electrical & Electrification Works", description: "Main Switchboard, Cable Tray & Power Cable Laying", startDate: "2025-01-15", endDate: "2025-03-10", stages: [100, 90, 75, 40], progress: 76, requisition: "send", material: "In Store", remarks: "" },
+          { id: "e2", section: "Electrical & Electrification Works", description: "Navigation, Communication & Alarm System", startDate: "2025-02-01", endDate: "2025-03-20", stages: [90, 75, 50, 20], progress: 59, requisition: "send", material: "In Transit", remarks: "" },
+          { id: "c1", section: "Civil, Interior Accessories, Carpentry & Paneling Work", description: "Accommodation Insulation, Ceiling, Bulkhead Paneling & Deck Covering", startDate: "2025-01-25", endDate: "2025-03-15", stages: [100, 80, 65, 50], progress: 74, requisition: "send", material: "In Store", remarks: "" },
+          { id: "pt1", section: "Sand Blasting & Painting", description: "Hull Exterior, Underwater & Deck Sand Blasting & Coating", startDate: "2025-01-20", endDate: "2025-03-25", stages: [100, 85, 60, 50], progress: 74, requisition: "send", material: "In Store", remarks: "" },
+          { id: "pr1", section: "Procurement", description: "Hull Steel Plates, Profiles & Welding Consumables", startDate: "2024-09-01", endDate: "2024-12-15", stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "100% Received" },
+          { id: "pr2", section: "Procurement", description: "Main Engine, Gearbox, Propellers & Generators", startDate: "2024-09-15", endDate: "2025-01-30", stages: [100, 100, 100, 90], progress: 98, requisition: "send", material: "In Store", remarks: "" },
+          { id: "pr3", section: "Procurement", description: "Navigation, Safety & Deck Machinery Equipment", startDate: "2024-10-15", endDate: "2025-03-10", stages: [100, 100, 85, 70], progress: 89, requisition: "send", material: "In Transit", remarks: "" },
+          { id: "tr1", section: "Launching & Sea Trial", description: "Vessel Launching, Inclining Test, Dock Trial & Sea Trial", startDate: "2025-03-20", endDate: "2025-04-10", stages: [0, 0], progress: 0, requisition: "pending", material: "N/A", remarks: "Scheduled April 2025" },
+          { id: "dl1", section: "Delivery", description: "Final Class Certificates & Vessel Handover to Owner (MPA)", startDate: "2025-04-12", endDate: "2025-04-15", stages: [0, 0], progress: 0, requisition: "pending", material: "N/A", remarks: "Final Milestone" }
         ],
         inspections: [
           { id: "i1", location: "FWD", compartment: "FPT (P)", start: "2024-12-29", end: "2024-12-30", tankTest: "2025-01-01", status: "Passed", remarks: "" },
@@ -750,7 +749,6 @@
           id: "t-" + Date.now() + "-" + idx,
           startDate: addDays(idx * 5 - 5),
           endDate: addDays(idx * 5 + 15),
-          weightage: t.weightage ?? 10,
           stages: t.stages.map(() => 0),
           progress: 0,
           requisition: idx === 0 ? "send" : "pending",
@@ -769,14 +767,15 @@
       return base;
     }
 
-    // --- 2. State, Local Storage Helpers & Workspace Settings ---
+    // --- 2. State, Workspace Settings (Shipyard Names + Admin/Editor/Viewer RBAC) ---
     let db = null, auth = null, currentUser = null, isFirebaseReady = false;
     let hullsMap = {};
-    let activeHullId = localStorage.getItem(LS_ACTIVE_HULL_KEY) || "RSL-106";
+    let activeHullId = "RSL-106";
     let activeTab = "company-summary";
     let referenceDateStr = new Date().toISOString().split("T")[0];
     let activityLogs = [];
 
+    // Workspace settings stored in Firestore: settings/workspace
     let workspaceSettings = {
       activeShipyard: "RADIANT SHIPYARD LTD.",
       savedShipyards: [
@@ -785,41 +784,13 @@
         "THREE ANGLE MARINE LTD."
       ],
       adminEmail: "",
-      members: []
+      members: [
+        // { email: "colleague@gmail.com", role: "editor" | "viewer" }
+      ]
     };
 
-    function loadFromLocalStorage() {
-      try {
-        const savedSettings = localStorage.getItem(LS_SETTINGS_KEY);
-        if (savedSettings) {
-          const parsedSettings = JSON.parse(savedSettings);
-          workspaceSettings = { ...workspaceSettings, ...parsedSettings };
-        }
-        const savedHulls = localStorage.getItem(LS_HULLS_KEY);
-        if (savedHulls) {
-          const parsedHulls = JSON.parse(savedHulls);
-          if (parsedHulls && typeof parsedHulls === "object" && Object.keys(parsedHulls).length > 0) {
-            hullsMap = parsedHulls;
-            return true;
-          }
-        }
-      } catch (err) {
-        console.warn("LocalStorage read error:", err);
-      }
-      return false;
-    }
+    let simulatedRole = "REAL"; // "REAL" | "admin" | "editor" | "viewer"
 
-    function persistToLocalStorage() {
-      try {
-        localStorage.setItem(LS_HULLS_KEY, JSON.stringify(hullsMap));
-        localStorage.setItem(LS_SETTINGS_KEY, JSON.stringify(workspaceSettings));
-        localStorage.setItem(LS_ACTIVE_HULL_KEY, activeHullId);
-      } catch (err) {
-        console.warn("LocalStorage write error:", err);
-      }
-    }
-
-    let simulatedRole = "REAL";
     const appId = typeof __app_id !== "undefined" ? __app_id : "shipyard-erp-multi-hull";
 
     const hullSelector = document.getElementById("hullSelector");
@@ -848,19 +819,26 @@
       return "admin@shipyard.local";
     }
 
+    // Determine effective role ("admin" | "editor" | "viewer" | "none")
     function getEffectiveRole() {
       if (simulatedRole !== "REAL") return simulatedRole;
+
       const email = getCurrentEmail();
       const adminEmail = (workspaceSettings.adminEmail || "").trim().toLowerCase();
+
+      // If no admin claimed yet or anonymous local session, user is Admin
       if (!adminEmail || email === "admin@shipyard.local" || email === adminEmail) {
         return "admin";
       }
+
       const found = (workspaceSettings.members || []).find(
         m => String(m.email).trim().toLowerCase() === email
       );
       if (found) {
         return found.role === "editor" ? "editor" : "viewer";
       }
+
+      // If signed in with a real email that is neither Admin nor invited
       return "none";
     }
 
@@ -932,25 +910,27 @@
       return { code: "BLANK", text: "", cellClass: "bg-white text-slate-400" };
     }
 
-    // Section Weighted Average Helper (Uses task.weightage %)
-    function computeSectionTaskProgress(tasks) {
-      if (!tasks || !tasks.length) return 0;
-      const totalItemWeight = tasks.reduce((sum, t) => sum + (Number(t.weightage) || 0), 0);
-      if (totalItemWeight > 0) {
-        const weightedProgressSum = tasks.reduce(
-          (sum, t) => sum + ((Number(t.progress) || 0) * (Number(t.weightage) || 0)),
-          0
-        );
-        return weightedProgressSum / totalItemWeight;
+    function getTaskWeight(task, sectionTasks) {
+      if (task.weightage !== undefined && task.weightage !== null && task.weightage !== "") {
+        return Number(task.weightage) || 0;
       }
-      // Fallback to equal average if all task weightages are 0
+      return sectionTasks.length ? Number((100 / sectionTasks.length).toFixed(2)) : 0;
+    }
+
+    function computeSectionAvgPct(tasks) {
+      if (!tasks.length) return 0;
+      const totalItemWeight = tasks.reduce((s, t) => s + getTaskWeight(t, tasks), 0);
+      if (totalItemWeight > 0) {
+        const weightedSum = tasks.reduce((s, t) => s + ((Number(t.progress) || 0) * getTaskWeight(t, tasks)), 0);
+        return weightedSum / totalItemWeight;
+      }
       return tasks.reduce((sum, t) => sum + (Number(t.progress) || 0), 0) / tasks.length;
     }
 
     function computeHullMetrics(hull) {
       const sectionStats = STANDARD_SECTIONS.map(sec => {
         const tasks = (hull.tasks || []).filter(t => t.section === sec.key);
-        const avgPct = computeSectionTaskProgress(tasks);
+        const avgPct = computeSectionAvgPct(tasks);
         const weight = Number(hull.sectionWeights?.[sec.key] ?? sec.weightage) || 0;
         const weightedDone = (avgPct * weight) / 100;
 
@@ -999,16 +979,64 @@
       };
     }
 
-    // --- 4. Initialization, LocalStorage + Firebase Real-Time Listeners ---
+    // --- 4. LocalStorage + Firebase Persistence & Real-Time Listeners ---
+    const LS_HULLS_KEY = "shipyard_erp_hulls_v3_saved";
+    const LS_SETTINGS_KEY = "shipyard_erp_settings_v3_saved";
+    const LS_ACTIVE_HULL_KEY = "shipyard_erp_active_hull_v3";
+
+    function persistToLocalStorage() {
+      try {
+        localStorage.setItem(LS_HULLS_KEY, JSON.stringify(hullsMap));
+        localStorage.setItem(LS_SETTINGS_KEY, JSON.stringify(workspaceSettings));
+        localStorage.setItem(LS_ACTIVE_HULL_KEY, activeHullId);
+      } catch (err) {
+        console.warn("LocalStorage save warning:", err);
+      }
+    }
+
+    function loadFromLocalStorage() {
+      try {
+        const savedSettings = localStorage.getItem(LS_SETTINGS_KEY);
+        if (savedSettings) {
+          const parsed = JSON.parse(savedSettings);
+          workspaceSettings = { ...workspaceSettings, ...parsed };
+        }
+        const savedActive = localStorage.getItem(LS_ACTIVE_HULL_KEY);
+        if (savedActive) activeHullId = savedActive;
+
+        const savedHulls = localStorage.getItem(LS_HULLS_KEY);
+        if (savedHulls) {
+          const parsedHulls = JSON.parse(savedHulls);
+          if (parsedHulls && Object.keys(parsedHulls).length > 0) {
+            hullsMap = parsedHulls;
+            return true;
+          }
+        }
+      } catch (err) {
+        console.warn("LocalStorage read warning:", err);
+      }
+      return false;
+    }
+
+    window.forceSaveAll = async function() {
+      persistToLocalStorage();
+      const hull = hullsMap[activeHullId];
+      if (hull && isFirebaseReady && currentUser && db) {
+        try {
+          await setDoc(doc(db, "artifacts", appId, "public", "data", "shipyard_hulls_v2", hull.id), hull);
+          await setDoc(doc(db, "artifacts", appId, "public", "data", "shipyard_settings", "workspace"), workspaceSettings);
+        } catch (e) { console.error(e); }
+      }
+      const syncText = document.getElementById("syncStatusText");
+      if (syncText) syncText.textContent = "Saved ✓ (" + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) + ")";
+      showToast("✅ সব ডাটা (Production, Inspection & Store) সফলভাবে সেভ হয়েছে!");
+    };
+
     async function initApp() {
       const hasLocalData = loadFromLocalStorage();
-      if (!hasLocalData) {
-        const rsl106 = buildRSL106Data(workspaceSettings.activeShipyard);
-        const rsl107 = buildTemplateHull("RSL-107", "TBN (SPB-02)", "MPA", "RMDSL", "August 2025", workspaceSettings.activeShipyard, true);
-        hullsMap = { [rsl106.id]: rsl106, [rsl107.id]: rsl107 };
-        persistToLocalStorage();
+      if (hasLocalData) {
+        renderEverything();
       }
-      renderEverything();
 
       try {
         if (typeof __firebase_config === "undefined") throw new Error("Local mode");
@@ -1026,14 +1054,21 @@
           if (!user) return;
           currentUser = user;
           isFirebaseReady = true;
-          document.getElementById("syncStatusText").textContent = "Cloud + Local Sync";
+          document.getElementById("syncStatusText").textContent = "Cloud + Local Saved";
           document.getElementById("teamRoomLabel").textContent = `Workspace: ${appId} | User: ${user.email || user.uid.slice(0, 8)}`;
           subscribeWorkspaceSettings();
           subscribeHulls();
         });
       } catch (e) {
         isFirebaseReady = false;
-        document.getElementById("syncStatusText").textContent = "Saved Locally";
+        document.getElementById("syncStatusText").textContent = "Local Auto-Saved";
+        if (!hasLocalData) {
+          const rsl106 = buildRSL106Data(workspaceSettings.activeShipyard);
+          const rsl107 = buildTemplateHull("RSL-107", "TBN (SPB-02)", "MPA", "RMDSL", "August 2025", workspaceSettings.activeShipyard, true);
+          hullsMap = { [rsl106.id]: rsl106, [rsl107.id]: rsl107 };
+          persistToLocalStorage();
+        }
+        renderEverything();
       }
     }
 
@@ -1050,19 +1085,19 @@
           } else {
             const data = snap.data();
             workspaceSettings = {
-              activeShipyard: data.activeShipyard || workspaceSettings.activeShipyard,
+              activeShipyard: data.activeShipyard || "RADIANT SHIPYARD LTD.",
               savedShipyards: Array.isArray(data.savedShipyards) && data.savedShipyards.length
                 ? data.savedShipyards
-                : workspaceSettings.savedShipyards,
+                : ["RADIANT SHIPYARD LTD."],
               adminEmail: data.adminEmail || "",
               members: Array.isArray(data.members) ? data.members : []
             };
+            // Claim admin automatically if none set yet and user signs in with email
             if (!workspaceSettings.adminEmail && currentUser.email) {
               workspaceSettings.adminEmail = currentUser.email.toLowerCase();
               await saveWorkspaceSettings();
             }
           }
-          persistToLocalStorage();
           renderEverything();
         },
         (err) => console.error("Settings sync error:", err)
@@ -1077,6 +1112,7 @@
           await setDoc(doc(db, "artifacts", appId, "public", "data", "shipyard_settings", "workspace"), workspaceSettings);
         } catch (e) {
           console.error(e);
+          showToast("Saved locally (Cloud sync pending)...");
         }
       }
     }
@@ -1088,15 +1124,16 @@
         colRef,
         async (snap) => {
           if (snap.empty) {
-            for (const h of Object.values(hullsMap)) {
-              await saveHull(h, true);
-            }
+            const h1 = buildRSL106Data(workspaceSettings.activeShipyard);
+            const h2 = buildTemplateHull("RSL-107", "TBN (SPB-02)", "MPA", "RMDSL", "August 2025", workspaceSettings.activeShipyard, true);
+            hullsMap = { [h1.id]: h1, [h2.id]: h2 };
+            await saveHull(h1);
+            await saveHull(h2);
           } else {
             const nextMap = {};
             snap.forEach(d => { nextMap[d.id] = d.data(); });
             hullsMap = nextMap;
             if (!hullsMap[activeHullId]) activeHullId = Object.keys(hullsMap)[0];
-            persistToLocalStorage();
           }
           renderEverything();
         },
@@ -1104,7 +1141,7 @@
       );
     }
 
-    async function saveHull(hull, silent = false) {
+    async function saveHull(hull) {
       if (!canEditData()) {
         showToast("View-Only Mode: Only Admin or Editors can save changes.");
         return;
@@ -1112,22 +1149,15 @@
       hull.updatedAt = Date.now();
       hullsMap[hull.id] = hull;
       persistToLocalStorage();
+      const syncText = document.getElementById("syncStatusText");
+      if (syncText) syncText.textContent = "Saved ✓";
       renderEverything();
-
-      const statusEl = document.getElementById("syncStatusText");
-      if (statusEl) {
-        statusEl.textContent = "Saved ✓";
-        setTimeout(() => {
-          statusEl.textContent = isFirebaseReady ? "Cloud + Local Sync" : "Saved Locally";
-        }, 1600);
-      }
-
       if (isFirebaseReady && currentUser && db) {
         try {
           await setDoc(doc(db, "artifacts", appId, "public", "data", "shipyard_hulls_v2", hull.id), hull);
         } catch (e) {
           console.error(e);
-          if (!silent) showToast("Saved locally (Cloud sync retrying...)");
+          showToast("Saved locally (Cloud sync pending)...");
         }
       }
     }
@@ -1139,13 +1169,16 @@
       const editable = canEditData();
       const isAdmin = isAdminUser();
 
+      // Update Header Shipyard Name
       document.getElementById("activeShipyardTitle").textContent = workspaceSettings.activeShipyard;
       document.getElementById("companySummaryShipyardLabel").textContent = workspaceSettings.activeShipyard;
 
+      // Update User Email & Sign-In Button
       const isRealEmail = currentUser && currentUser.email;
       document.getElementById("currentUserEmailDisplay").textContent = isRealEmail ? currentUser.email : "Admin Session";
       document.getElementById("googleSignInBtn").textContent = isRealEmail ? "Switch Account" : "Sign in Email";
 
+      // Update Role Badge
       const badge = document.getElementById("roleBadge");
       if (role === "admin") {
         badge.textContent = "ADMIN";
@@ -1158,6 +1191,7 @@
         badge.className = "text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-slate-600/40 text-slate-300 border border-slate-500/40";
       }
 
+      // Access Restricted Overlay (if logged in with uninvited real email)
       const restrictedOverlay = document.getElementById("accessRestrictedOverlay");
       if (role === "none") {
         document.getElementById("restrictedEmailText").textContent = email;
@@ -1169,6 +1203,7 @@
         restrictedOverlay.classList.remove("flex");
       }
 
+      // Viewer Banner
       const viewerBanner = document.getElementById("viewerBanner");
       if (role === "viewer") {
         document.getElementById("viewerAdminContact").textContent = workspaceSettings.adminEmail || "Admin";
@@ -1177,6 +1212,7 @@
         viewerBanner.classList.add("hidden");
       }
 
+      // Toggle Editor/Admin Buttons
       document.querySelectorAll(".editor-only-btn").forEach(el => {
         el.style.display = editable ? "" : "none";
       });
@@ -1184,6 +1220,7 @@
         el.style.display = isAdmin ? "" : "none";
       });
 
+      // Share Modal Admin Invite Form visibility
       const adminInviteSection = document.getElementById("adminInviteSection");
       if (adminInviteSection) {
         adminInviteSection.style.display = isAdmin ? "block" : "none";
@@ -1355,7 +1392,6 @@
       document.querySelectorAll("[data-open-hull]").forEach(btn => {
         btn.addEventListener("click", (e) => {
           activeHullId = e.currentTarget.getAttribute("data-open-hull");
-          localStorage.setItem(LS_ACTIVE_HULL_KEY, activeHullId);
           const targetTab = e.currentTarget.getAttribute("data-goto") || "hull-summary";
           switchTab(targetTab);
           renderEverything();
@@ -1375,6 +1411,7 @@
       document.getElementById("indSummaryShipyardTag").textContent = currentYard;
       document.getElementById("indSummaryHeading").textContent = `${hull.hullNo} — ${hull.vesselName} (Master Project Summary)`;
 
+      // Populate Shipyard dropdown on Individual Summary
       const yardOptions = Array.from(new Set([currentYard, ...workspaceSettings.savedShipyards]));
       const yardSelect = document.getElementById("indHullShipyardSelect");
       yardSelect.innerHTML = yardOptions
@@ -1453,7 +1490,7 @@
       });
     }
 
-    // VIEW 3: Production & Reminder Schedule (Includes Item Weightage %)
+    // VIEW 3: Production & Reminder Schedule
     function renderProductionPage() {
       const hull = hullsMap[activeHullId];
       if (!hull) return;
@@ -1492,8 +1529,9 @@
       let html = "";
       sectionConfigs.forEach(sec => {
         const secTasks = (hull.tasks || []).filter(t => t.section === sec.key);
-        const secWeightedAvg = computeSectionTaskProgress(secTasks).toFixed(1);
-        const secTotalItemWeight = secTasks.reduce((sum, t) => sum + (Number(t.weightage) || 0), 0);
+        const secAvg = computeSectionAvgPct(secTasks).toFixed(1);
+        const secTotalWeight = secTasks.reduce((s, t) => s + getTaskWeight(t, secTasks), 0);
+        const weightColorClass = Math.abs(secTotalWeight - 100) <= 0.1 || secTasks.length === 0 ? "text-emerald-300" : "text-amber-300";
 
         const addTaskBtnHtml = editable
           ? `<button data-add-task-sec="${escapeHtml(sec.key)}" class="no-print bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-bold px-2 py-0.5 rounded shrink-0">+ Add Task</button>`
@@ -1505,10 +1543,11 @@
               <span class="truncate">${escapeHtml(sec.key)}</span>
               ${addTaskBtnHtml}
             </td>
-            <td class="py-2 px-2 text-center text-sky-300">Weighted Avg</td>
+            <td class="py-2 px-2 text-center text-sky-300">Section Avg</td>
             <td colspan="3" class="py-2 px-2 text-center text-slate-300 font-normal">${secTasks.length} Items</td>
-            <td class="py-2 px-2 text-center text-sky-300" title="Total Item Weightage in Section">${secTotalItemWeight}%</td>
-            <td class="py-2 px-2 text-center text-amber-300">${secWeightedAvg}%</td>
+            <td class="py-2 px-2 text-center ${weightColorClass}" title="Total item weightage in this section">${secTotalWeight.toFixed(0)}%</td>
+            <td class="py-2 px-2 text-center text-amber-300">${secAvg}%</td>
+            <td class="py-2 px-2 text-center text-emerald-300">${secAvg}%</td>
             <td colspan="7" class="py-2 px-3 text-slate-300 font-normal text-[11px]">
               Sub-stages: ${sec.labels.join(" | ")}
             </td>
@@ -1526,7 +1565,8 @@
           const st = evaluateTaskStatus(task);
           const dur = calcDurationDays(task.startDate, task.endDate);
           const prog = Number(task.progress) || 0;
-          const itemWeight = Number(task.weightage ?? 0);
+          const itemWeight = getTaskWeight(task, secTasks);
+          const weightedCompPct = secTotalWeight > 0 ? ((prog * itemWeight) / secTotalWeight).toFixed(2) : "0.00";
           const compDays = Math.round((dur * prog) / 100);
           const isSent = String(task.requisition || "").toLowerCase() === "send";
 
@@ -1574,11 +1614,12 @@
               </td>
               <td class="py-1.5 px-2 border-r border-slate-200 text-center font-semibold text-slate-600">${dur}</td>
               <td class="py-1.5 px-2 border-r border-slate-200 text-center bg-sky-50/60">
-                <input type="number" step="0.5" min="0" max="100" value="${itemWeight}" ${disAttr} data-tid="${task.id}" data-field="weightage" class="prod-field-input w-12 text-center font-bold text-sky-800 border border-sky-300 rounded px-1 py-0.5 bg-white disabled:bg-slate-100" />%
+                <input type="number" step="0.5" min="0" max="100" value="${itemWeight}" ${disAttr} data-tid="${task.id}" data-field="weightage" class="prod-field-input w-14 text-center font-bold text-sky-900 border border-sky-300 rounded px-1 py-0.5 bg-white disabled:bg-slate-100" />%
               </td>
               <td class="py-1.5 px-2 border-r border-slate-200 text-center">
                 <input type="number" min="0" max="100" value="${prog}" ${disAttr} data-tid="${task.id}" data-field="progress" class="prod-field-input w-12 text-center font-bold border border-slate-300 rounded px-1 py-0.5 disabled:bg-slate-100" />%
               </td>
+              <td class="py-1.5 px-2 border-r border-slate-200 text-center font-bold text-emerald-700 bg-emerald-50/40">${weightedCompPct}%</td>
               <td class="py-1.5 px-2 border-r border-slate-200 text-center text-slate-600">${compDays}</td>
               <td class="py-1.5 px-2 border-r border-slate-200 text-center bg-slate-50/70">
                 <div class="flex items-center justify-center gap-1">${stageInputs}</div>
@@ -1624,11 +1665,9 @@
           const task = hull.tasks.find(t => t.id === tid);
           if (!task) return;
           let val = e.target.value;
-          if (field === "progress" || field === "weightage") {
-            val = Math.max(0, Math.min(100, Number(val) || 0));
-          }
+          if (field === "progress" || field === "weightage") val = Math.max(0, Math.min(100, Number(val) || 0));
           task[field] = val;
-          addActivityLog(`${hull.hullNo}: Updated${field} on "${task.description.slice(0, 20)}..."`);
+          addActivityLog(`${hull.hullNo}: Updated ${field} on "${task.description.slice(0, 20)}..."`);
           await saveHull(hull);
         };
       });
@@ -1659,15 +1698,15 @@
             description: "New Activity — Click to edit",
             startDate: referenceDateStr,
             endDate: referenceDateStr,
-            weightage: 10,
+            weightage: 0,
             stages: Array(stageCount).fill(0),
             progress: 0,
             requisition: "pending",
             material: "N/A",
             remarks: ""
           });
-          addActivityLog(`${hull.hullNo}: Added new task in${secKey}`);
-          showToast(`New task added & saved in ${secKey}`);
+          addActivityLog(`${hull.hullNo}: Added new task in ${secKey}`);
+          showToast("✅ নতুন কাজ যুক্ত ও সেভ করা হয়েছে!");
           await saveHull(hull);
         };
       });
@@ -1689,7 +1728,7 @@
 
       const inspYardName = hull.shipyardName || workspaceSettings.activeShipyard;
       const inspPrintEl = document.getElementById("inspPrintHullLabel");
-      if (inspPrintEl) inspPrintEl.textContent = `${inspYardName} |${hull.hullNo} — ${hull.vesselName} | Report Date:${referenceDateStr}`;
+      if (inspPrintEl) inspPrintEl.textContent = `${inspYardName} | ${hull.hullNo} — ${hull.vesselName} | Report Date: ${referenceDateStr}`;
 
       const editable = canEditData();
       const disAttr = editable ? "" : "disabled";
@@ -1749,7 +1788,7 @@
           const item = hull.inspections.find(x => x.id === id);
           if (!item) return;
           item[field] = e.target.value;
-          addActivityLog(`${hull.hullNo}: Updated Inspection${item.compartment}`);
+          addActivityLog(`${hull.hullNo}: Updated Inspection ${item.compartment}`);
           await saveHull(hull);
         };
       });
@@ -1770,7 +1809,7 @@
 
       const storeYardName = hull.shipyardName || workspaceSettings.activeShipyard;
       const storePrintEl = document.getElementById("storePrintHullLabel");
-      if (storePrintEl) storePrintEl.textContent = `${storeYardName} |${hull.hullNo} — ${hull.vesselName} | Report Date:${referenceDateStr}`;
+      if (storePrintEl) storePrintEl.textContent = `${storeYardName} | ${hull.hullNo} — ${hull.vesselName} | Report Date: ${referenceDateStr}`;
 
       const editable = canEditData();
       const disAttr = editable ? "" : "disabled";
@@ -1824,4 +1863,507 @@
       document.getElementById("storeTableFoot").innerHTML = `
         <tr>
           <td colspan="4" class="py-2.5 px-3 text-right uppercase text-xs">Total Requisition Status:</td>
-          <td class="py-2.5 px-3 text-center text-sky-70
+          <td class="py-2.5 px-3 text-center text-sky-700">Send: ${sendTotal}</td>
+          <td class="py-2.5 px-3 text-center text-emerald-700">Purchased: ${purchasedTotal}</td>
+          <td colspan="2"></td>
+        </tr>
+      `;
+
+      if (!editable) return;
+
+      document.querySelectorAll(".store-input").forEach(el => {
+        el.onchange = async (e) => {
+          const id = e.target.getAttribute("data-sid");
+          const field = e.target.getAttribute("data-sfield");
+          const item = hull.store.find(x => x.id === id);
+          if (!item) return;
+          item[field] = e.target.value;
+          addActivityLog(`${hull.hullNo}: Updated Requisition ${item.reqNo}`);
+          await saveHull(hull);
+        };
+      });
+
+      document.querySelectorAll("[data-del-store]").forEach(btn => {
+        btn.onclick = async (e) => {
+          const id = e.currentTarget.getAttribute("data-del-store");
+          hull.store = hull.store.filter(x => x.id !== id);
+          await saveHull(hull);
+        };
+      });
+    }
+
+    // --- 7. Shipyard Name Manager Modal Rendering ---
+    function renderShipyardModalList() {
+      const container = document.getElementById("savedShipyardsList");
+      if (!container) return;
+      const active = workspaceSettings.activeShipyard;
+
+      container.innerHTML = workspaceSettings.savedShipyards
+        .map(name => {
+          const isAct = name === active;
+          return `
+            <div class="flex items-center justify-between p-2 rounded-lg border ${isAct ? "bg-sky-50 border-sky-400" : "bg-slate-50 border-slate-200"}">
+              <button data-select-yard="${escapeHtml(name)}" class="text-left flex-1 font-bold ${isAct ? "text-sky-900" : "text-slate-700"} hover:text-sky-700">
+                ${escapeHtml(name)} ${isAct ? '<span class="text-[10px] bg-sky-600 text-white px-1.5 py-0.5 rounded ml-1">Active</span>' : ""}
+              </button>
+              ${workspaceSettings.savedShipyards.length > 1
+                ? `<button data-del-yard="${escapeHtml(name)}" class="text-slate-400 hover:text-red-600 font-bold px-1.5" title="Remove from list">&times;</button>`
+                : ""}
+            </div>
+          `;
+        })
+        .join("");
+
+      container.querySelectorAll("[data-select-yard]").forEach(btn => {
+        btn.onclick = async (e) => {
+          const chosen = e.currentTarget.getAttribute("data-select-yard");
+          workspaceSettings.activeShipyard = chosen;
+          addActivityLog(`Switched active shipyard to "${chosen}"`);
+          showToast(`Active Shipyard: ${chosen}`);
+          await saveWorkspaceSettings();
+        };
+      });
+
+      container.querySelectorAll("[data-del-yard]").forEach(btn => {
+        btn.onclick = async (e) => {
+          const target = e.currentTarget.getAttribute("data-del-yard");
+          workspaceSettings.savedShipyards = workspaceSettings.savedShipyards.filter(x => x !== target);
+          if (workspaceSettings.activeShipyard === target) {
+            workspaceSettings.activeShipyard = workspaceSettings.savedShipyards[0] || "RADIANT SHIPYARD LTD.";
+          }
+          await saveWorkspaceSettings();
+        };
+      });
+    }
+
+    // --- 8. Share & Team Access Modal Rendering ---
+    function renderAuthorizedMembersList() {
+      const listEl = document.getElementById("authorizedMembersList");
+      if (!listEl) return;
+
+      const isAdmin = isAdminUser();
+      const adminEmail = workspaceSettings.adminEmail || getCurrentEmail();
+
+      let rowsHtml = `
+        <div class="flex items-center justify-between px-3 py-2.5 bg-amber-50/70">
+          <div>
+            <div class="font-bold text-slate-900">${escapeHtml(adminEmail)}</div>
+            <div class="text-[10px] text-amber-800">Workspace Owner (Full Control)</div>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-950 font-extrabold text-[10px] uppercase">Admin</span>
+        </div>
+      `;
+
+      (workspaceSettings.members || []).forEach(member => {
+        const controls = isAdmin
+          ? `
+            <div class="flex items-center gap-1.5">
+              <select data-member-role-email="${escapeHtml(member.email)}" class="member-role-change border border-slate-300 rounded px-2 py-1 text-[11px] font-bold bg-white">
+                <option value="editor" ${member.role === "editor" ? "selected" : ""}>Editor</option>
+                <option value="viewer" ${member.role === "viewer" ? "selected" : ""}>Viewer</option>
+              </select>
+              <button data-remove-member="${escapeHtml(member.email)}" class="text-slate-400 hover:text-red-600 font-bold px-1.5" title="Revoke access">&times;</button>
+            </div>
+          `
+          : `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold uppercase text-[10px]">${escapeHtml(member.role)}</span>`;
+
+        rowsHtml += `
+          <div class="flex items-center justify-between px-3 py-2 bg-white">
+            <div>
+              <div class="font-semibold text-slate-800">${escapeHtml(member.email)}</div>
+              <div class="text-[10px] text-slate-400">${member.role === "editor" ? "Can edit hulls & progress" : "Read-only viewer"}</div>
+            </div>
+            ${controls}
+          </div>
+        `;
+      });
+
+      listEl.innerHTML = rowsHtml;
+
+      if (!isAdmin) return;
+
+      listEl.querySelectorAll(".member-role-change").forEach(sel => {
+        sel.onchange = async (e) => {
+          const targetEmail = e.target.getAttribute("data-member-role-email");
+          const newRole = e.target.value;
+          const m = workspaceSettings.members.find(x => x.email === targetEmail);
+          if (m) {
+            m.role = newRole;
+            addActivityLog(`Changed ${targetEmail} role to ${newRole.toUpperCase()}`);
+            showToast(`${targetEmail} is now ${newRole.toUpperCase()}`);
+            await saveWorkspaceSettings();
+          }
+        };
+      });
+
+      listEl.querySelectorAll("[data-remove-member]").forEach(btn => {
+        btn.onclick = async (e) => {
+          const targetEmail = e.currentTarget.getAttribute("data-remove-member");
+          workspaceSettings.members = workspaceSettings.members.filter(x => x.email !== targetEmail);
+          addActivityLog(`Removed access for ${targetEmail}`);
+          showToast(`Removed ${targetEmail}`);
+          await saveWorkspaceSettings();
+        };
+      });
+    }
+
+    // --- 9. Event Listeners & Modals ---
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll(".tab-view").forEach(v => v.classList.add("hidden"));
+      const targetView = document.getElementById(`view-${tabName}`);
+      if (targetView) targetView.classList.remove("hidden");
+
+      document.querySelectorAll(".nav-tab-btn").forEach(btn => {
+        const isSelected = btn.getAttribute("data-tab") === tabName;
+        if (isSelected) {
+          btn.classList.remove("text-slate-300", "hover:bg-slate-700");
+          btn.classList.add("bg-sky-600", "text-white", "shadow");
+        } else {
+          btn.classList.add("text-slate-300", "hover:bg-slate-700");
+          btn.classList.remove("bg-sky-600", "text-white", "shadow");
+        }
+      });
+    }
+
+    document.querySelectorAll(".nav-tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+    });
+
+    hullSelector.addEventListener("change", (e) => {
+      activeHullId = e.target.value;
+      persistToLocalStorage();
+      renderEverything();
+    });
+
+    referenceDateInput.addEventListener("change", (e) => {
+      if (e.target.value) {
+        referenceDateStr = e.target.value;
+        renderEverything();
+      }
+    });
+
+    document.getElementById("simSheetDateBtn").addEventListener("click", () => {
+      referenceDateStr = "2025-02-16";
+      referenceDateInput.value = referenceDateStr;
+      renderEverything();
+      showToast("Simulated Excel Sheet Date: 16-Feb-2025");
+    });
+
+    document.getElementById("resetTodayBtn").addEventListener("click", () => {
+      referenceDateStr = new Date().toISOString().split("T")[0];
+      referenceDateInput.value = referenceDateStr;
+      renderEverything();
+      showToast("Reference Date reset to Today");
+    });
+
+    // Google Sign-In / Switch Account
+    document.getElementById("googleSignInBtn").addEventListener("click", async () => {
+      if (!auth) {
+        showToast("Sign-in requires live cloud mode.");
+        return;
+      }
+      try {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        await signInWithPopup(auth, provider);
+        simulatedRole = "REAL";
+        document.getElementById("rolePreviewSimulator").value = "REAL";
+        showToast(`Signed in as ${auth.currentUser?.email}`);
+      } catch (err) {
+        console.error(err);
+        showToast("Sign-in popup closed or blocked.");
+      }
+    });
+
+    document.getElementById("restrictedSignOutBtn").addEventListener("click", async () => {
+      if (auth) {
+        try {
+          await signOut(auth);
+          await signInAnonymously(auth);
+        } catch (e) { console.error(e); }
+      }
+    });
+
+    document.getElementById("copyMyEmailForAdminBtn").addEventListener("click", () => {
+      const ta = document.createElement("textarea");
+      ta.value = getCurrentEmail();
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(`Copied "${getCurrentEmail()}" to clipboard!`);
+    });
+
+    // Shipyard Modal Open/Close/Save
+    const shipyardModal = document.getElementById("shipyardModal");
+    document.getElementById("openShipyardModalBtn").addEventListener("click", () => {
+      document.getElementById("customShipyardInput").value = workspaceSettings.activeShipyard;
+      shipyardModal.classList.remove("hidden");
+      shipyardModal.classList.add("flex");
+    });
+    document.getElementById("closeShipyardModalBtn").addEventListener("click", () => {
+      shipyardModal.classList.add("hidden");
+      shipyardModal.classList.remove("flex");
+    });
+    document.getElementById("saveCustomShipyardBtn").addEventListener("click", async () => {
+      const val = document.getElementById("customShipyardInput").value.trim();
+      if (!val) return;
+      if (!workspaceSettings.savedShipyards.includes(val)) {
+        workspaceSettings.savedShipyards.unshift(val);
+      }
+      workspaceSettings.activeShipyard = val;
+      shipyardModal.classList.add("hidden");
+      shipyardModal.classList.remove("flex");
+      addActivityLog(`Saved & activated Shipyard: "${val}"`);
+      showToast(`Shipyard "${val}" saved!`);
+      await saveWorkspaceSettings();
+    });
+
+    // Share & Access Modal Open/Close/Add
+    const shareModal = document.getElementById("shareModal");
+    document.getElementById("openShareModalBtn").addEventListener("click", () => {
+      shareModal.classList.remove("hidden");
+      shareModal.classList.add("flex");
+    });
+    document.getElementById("closeShareModalBtn").addEventListener("click", () => {
+      shareModal.classList.add("hidden");
+      shareModal.classList.remove("flex");
+    });
+
+    document.getElementById("addMemberAccessBtn").addEventListener("click", async () => {
+      if (!isAdminUser()) {
+        showToast("Only the Admin can invite or change roles.");
+        return;
+      }
+      const emailInput = document.getElementById("inviteEmailInput");
+      const roleSelect = document.getElementById("inviteRoleSelect");
+      const email = emailInput.value.trim().toLowerCase();
+      const role = roleSelect.value;
+
+      if (!email || !email.includes("@")) {
+        showToast("Please enter a valid email address.");
+        return;
+      }
+
+      const existing = workspaceSettings.members.find(m => m.email === email);
+      if (existing) {
+        existing.role = role;
+      } else {
+        workspaceSettings.members.push({ email, role });
+      }
+
+      emailInput.value = "";
+      addActivityLog(`Granted ${role.toUpperCase()} access to ${email}`);
+      showToast(`Added ${email} as ${role.toUpperCase()}`);
+      await saveWorkspaceSettings();
+    });
+
+    document.getElementById("rolePreviewSimulator").addEventListener("change", (e) => {
+      simulatedRole = e.target.value;
+      renderEverything();
+      showToast(`Previewing mode: ${simulatedRole.toUpperCase()}`);
+    });
+
+    document.getElementById("copyShareLinkBtn").addEventListener("click", () => {
+      const ta = document.createElement("textarea");
+      ta.value = window.location.href;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast("Workspace link copied! Colleagues can sign in with their invited email.");
+    });
+
+    // Production Filters & Add Buttons
+    document.getElementById("prodSearchInput").addEventListener("input", renderProductionPage);
+    document.getElementById("prodStatusFilter").addEventListener("change", renderProductionPage);
+
+    document.getElementById("addCustomSectionBtn").addEventListener("click", async () => {
+      if (!canEditData()) return;
+      const hull = hullsMap[activeHullId];
+      if (!hull) return;
+      const customName = `Custom Work Package #${(hull.tasks?.length || 0) + 1}`;
+      hull.tasks.push({
+        id: "t-" + Date.now(),
+        section: customName,
+        description: "New Activity — Click to edit",
+        startDate: referenceDateStr,
+        endDate: referenceDateStr,
+        stages: [0, 0, 0, 0],
+        progress: 0,
+        requisition: "pending",
+        material: "N/A",
+        remarks: ""
+      });
+      addActivityLog(`${hull.hullNo}: Added custom section "${customName}"`);
+      showToast("✅ নতুন সেকশন যুক্ত ও সেভ করা হয়েছে!");
+      await saveHull(hull);
+    });
+
+    document.getElementById("addInspectionRowBtn").addEventListener("click", async () => {
+      if (!canEditData()) return;
+      const hull = hullsMap[activeHullId];
+      if (!hull) return;
+      hull.inspections.push({
+        id: "ins-" + Date.now(),
+        location: "MID Body",
+        compartment: "New Tank / Compartment",
+        start: referenceDateStr,
+        end: referenceDateStr,
+        tankTest: referenceDateStr,
+        status: "Pending",
+        remarks: ""
+      });
+      addActivityLog(`${hull.hullNo}: Added new Inspection / Tank row`);
+      showToast("✅ নতুন Inspection / Tank টেস্ট যুক্ত ও সেভ করা হয়েছে!");
+      await saveHull(hull);
+    });
+
+    document.getElementById("addStoreRowBtn").addEventListener("click", async () => {
+      if (!canEditData()) return;
+      const hull = hullsMap[activeHullId];
+      if (!hull) return;
+      const nextNum = String((hull.store?.length || 0) + 1).padStart(3, "0");
+      hull.store.push({
+        id: "st-" + Date.now(),
+        reqDate: referenceDateStr,
+        reqNo: `REQ-${hull.hullNo}-${nextNum}`,
+        item: "New Material Requisition",
+        yardStatus: "Pending",
+        hoStatus: "Pending",
+        receivedDate: ""
+      });
+      addActivityLog(`${hull.hullNo}: Added new Store Requisition`);
+      showToast("✅ নতুন Requisition যুক্ত ও সেভ করা হয়েছে!");
+      await saveHull(hull);
+    });
+
+    document.getElementById("manualSaveAllBtn").addEventListener("click", () => {
+      window.forceSaveAll();
+    });
+
+    // Add New Hull Modal
+    const newHullModal = document.getElementById("newHullModal");
+    const openNewModal = () => {
+      if (!canEditData()) {
+        showToast("Only Admin or Editors can add new hulls.");
+        return;
+      }
+      const sel = document.getElementById("newHullShipyardSelect");
+      sel.innerHTML = workspaceSettings.savedShipyards
+        .map(y => `<option value="${escapeHtml(y)}" ${y === workspaceSettings.activeShipyard ? "selected" : ""}>${escapeHtml(y)}</option>`)
+        .join("");
+      newHullModal.classList.remove("hidden");
+      newHullModal.classList.add("flex");
+    };
+    const closeNewModal = () => {
+      newHullModal.classList.add("hidden");
+      newHullModal.classList.remove("flex");
+    };
+    document.getElementById("openNewHullModalBtn").addEventListener("click", openNewModal);
+    document.getElementById("companyAddHullBtn").addEventListener("click", openNewModal);
+    document.getElementById("closeNewHullModalBtn").addEventListener("click", closeNewModal);
+    document.getElementById("cancelNewHullBtn").addEventListener("click", closeNewModal);
+
+    document.getElementById("newHullForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!canEditData()) return;
+      const shipyard = document.getElementById("newHullShipyardSelect").value;
+      const hullNo = document.getElementById("newHullNo").value.trim();
+      const vesselName = document.getElementById("newVesselName").value.trim();
+      const owner = document.getElementById("newHullOwner").value.trim();
+      const designer = document.getElementById("newHullDesigner").value.trim();
+      const delivery = document.getElementById("newHullDelivery").value.trim();
+      const includeTpl = document.getElementById("cloneTemplateCheck").checked;
+      if (!hullNo) return;
+
+      const created = buildTemplateHull(hullNo, vesselName, owner, designer, delivery, shipyard, includeTpl);
+      activeHullId = created.id;
+      closeNewModal();
+      document.getElementById("newHullForm").reset();
+      addActivityLog(`Created new Hull Project: ${hullNo} (${shipyard})`);
+      showToast(`Hull ${hullNo} added!`);
+      await saveHull(created);
+    });
+
+    // Delete Hull Modal
+    const delModal = document.getElementById("confirmDeleteModal");
+    document.getElementById("deleteHullBtn").addEventListener("click", () => {
+      if (!isAdminUser()) {
+        showToast("Only the Admin can delete a Hull project.");
+        return;
+      }
+      if (Object.keys(hullsMap).length <= 1) {
+        showToast("At least one Hull project must remain.");
+        return;
+      }
+      const h = hullsMap[activeHullId];
+      document.getElementById("confirmDeleteText").textContent = `Delete "${h.hullNo} (${h.vesselName})" and all its production, inspection & store records?`;
+      delModal.classList.remove("hidden");
+      delModal.classList.add("flex");
+    });
+    document.getElementById("cancelDeleteModalBtn").addEventListener("click", () => {
+      delModal.classList.add("hidden");
+      delModal.classList.remove("flex");
+    });
+    document.getElementById("confirmDeleteActionBtn").addEventListener("click", async () => {
+      if (!isAdminUser()) return;
+      const delId = activeHullId;
+      delete hullsMap[delId];
+      activeHullId = Object.keys(hullsMap)[0];
+      delModal.classList.add("hidden");
+      delModal.classList.remove("flex");
+      if (isFirebaseReady && currentUser && db) {
+        try {
+          await deleteDoc(doc(db, "artifacts", appId, "public", "data", "shipyard_hulls_v2", delId));
+        } catch (err) { console.error(err); }
+      }
+      showToast("Hull project deleted.");
+      renderEverything();
+    });
+
+    // CSV Exports
+    function downloadCsv(filename, headers, rows) {
+      const csv = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
+      const link = document.createElement("a");
+      link.setAttribute("href", encodeURI(csv));
+      link.setAttribute("download", filename);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    document.getElementById("exportCompanyCsvBtn").addEventListener("click", () => {
+      const rows = Object.values(hullsMap).map(h => {
+        const m = computeHullMetrics(h);
+        return [h.hullNo, h.vesselName, h.shipyardName || workspaceSettings.activeShipyard, h.owner, h.deliveryDate, `${m.totalCompletedPct.toFixed(2)}%`, m.reqSend, m.reqPurchased, m.yellowCount, m.redCount];
+      });
+      downloadCsv("Company_All_Hulls_Summary.csv", ["Hull No", "Vessel Name", "Shipyard", "Owner", "Delivery", "Overall %", "Req Send", "Req Purchased", "15d Alerts", "Overdue"], rows);
+      showToast("Company All-Hulls CSV downloaded!");
+    });
+
+    document.getElementById("exportIndSummaryCsvBtn").addEventListener("click", () => {
+      const h = hullsMap[activeHullId];
+      const m = computeHullMetrics(h);
+      const rows = m.sectionStats.map((s, i) => [i + 1, s.section, `${s.avgPct.toFixed(1)}%`, `${s.weight}%`, `${s.weightedDone.toFixed(2)}%`, s.startDate, s.endDate]);
+      downloadCsv(`${h.hullNo}_Individual_Summary.csv`, ["SL", "Event Description", "Section Avg %", "Weightage %", "Completed % of Total", "Start Date", "End Date"], rows);
+      showToast(`${h.hullNo} Summary CSV downloaded!`);
+    });
+
+    document.getElementById("exportProdCsvBtn").addEventListener("click", () => {
+      const h = hullsMap[activeHullId];
+      const rows = (h.tasks || []).map(t => {
+        const st = evaluateTaskStatus(t);
+        const secTasks = (h.tasks || []).filter(x => x.section === t.section);
+        const wt = getTaskWeight(t, secTasks);
+        return [t.section, t.description, st.text, st.code, t.startDate, t.endDate, calcDurationDays(t.startDate, t.endDate), `${wt}%`, `${t.progress}%`, t.requisition, t.material, t.remarks];
+      });
+      downloadCsv(`${h.hullNo}_Production_Schedule.csv`, ["Section", "Event Description", "Reminder", "Color Code", "Start Date", "End Date", "Duration", "Weightage %", "Progress %", "Requisition", "Material", "Remarks"], rows);
+      showToast(`${h.hullNo} Production CSV downloaded!`);
+    });
+
+    window.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
