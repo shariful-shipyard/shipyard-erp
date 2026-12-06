@@ -1,0 +1,2260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shipyard ERP — Collaborative Multi-Hull Progress & Schedule Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    @media print {
+      @page { size: landscape; margin: 10mm; }
+      .no-print { display: none !important; }
+      body { background: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .print-full { overflow: visible !important; max-height: none !important; }
+      .overflow-x-auto { overflow: visible !important; }
+      table { width: 100% !important; font-size: 10px !important; }
+      th, td { position: static !important; }
+      input, select { border: none !important; background: transparent !important; appearance: none !important; -webkit-appearance: none !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Access Restricted Gate (Shown if logged-in email is not Admin, Editor, or Viewer) -->
+  <div id="accessRestrictedOverlay" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 text-center space-y-4">
+      <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+      </div>
+      <h2 class="text-lg font-extrabold text-slate-900">Access Restricted — Invitation Required</h2>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Your email (<span id="restrictedEmailText" class="font-bold text-slate-900"></span>) is not yet added to this Shipyard ERP workspace. Please ask the <strong>Admin</strong> (<span id="restrictedAdminEmailText" class="font-semibold text-sky-700"></span>) to add your email as an <strong>Editor</strong> or <strong>Viewer</strong>.
+      </p>
+      <div class="flex flex-col sm:flex-row gap-2 pt-2">
+        <button id="copyMyEmailForAdminBtn" class="flex-1 bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition">
+          Copy My Email for Admin
+        </button>
+        <button id="restrictedSignOutBtn" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2.5 px-4 rounded-xl transition">
+          Switch Account
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Maritime Navigation Bar -->
+  <header class="bg-slate-900 text-white shadow-lg border-b border-slate-800 sticky top-0 z-30 no-print">
+    <div class="max-w-[1680px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand, Shipyard Name Selector & Hull Selector -->
+      <div class="flex items-center gap-3 flex-wrap">
+        <div class="bg-sky-500/20 border border-sky-400/30 p-2 rounded-xl text-sky-400">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l2.5-6h13L21 17M5 11V7a2 2 0 012-2h10a2 2 0 012 2v4M2 20c2 1 4 1 6 0s4-1 6 0 4 1 6 0 4-1 6 0" />
+          </svg>
+        </div>
+
+        <!-- Editable & Savable Shipyard Name Block -->
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="activeShipyardTitle" class="text-sm sm:text-base font-extrabold tracking-tight text-white">RADIANT SHIPYARD LTD.</span>
+            <button id="openShipyardModalBtn" title="Edit or Save Shipyard Name" class="admin-only-btn text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
+              ✎ Shipyard Name
+            </button>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5">
+              <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="syncStatusText">Live Sync</span>
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400">Multi-Hull Master Schedule, Production, Inspection & Store ERP</p>
+        </div>
+
+        <div class="h-8 w-px bg-slate-700 mx-0.5 hidden xl:block"></div>
+
+        <!-- Hull / Project Selector -->
+        <div class="flex items-center gap-1.5 bg-slate-800/90 p-1.5 rounded-xl border border-slate-700">
+          <label for="hullSelector" class="text-xs font-medium text-slate-400 pl-1.5">Hull:</label>
+          <select id="hullSelector" class="bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm font-bold rounded-lg px-2.5 py-1 focus:outline-none focus:ring-2 focus:ring-sky-500">
+          </select>
+          <button id="openNewHullModalBtn" class="editor-only-btn bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg transition shadow-sm">
+            + Add Hull
+          </button>
+          <button id="deleteHullBtn" title="Delete Active Hull" class="admin-only-btn bg-slate-700 hover:bg-red-600 text-slate-300 hover:text-white text-xs font-semibold px-2 py-1.5 rounded-lg transition">
+            Del
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Controls: Ref Date, Role Badge, Auth & Share -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- Reference Date -->
+        <div class="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 px-2.5 py-1.5 rounded-lg">
+          <span class="text-[11px] text-slate-400">Ref Date:</span>
+          <input type="date" id="referenceDateInput" class="bg-transparent text-xs font-semibold text-amber-300 focus:outline-none cursor-pointer" />
+          <button id="simSheetDateBtn" title="Simulate Excel Sheet Date (16-Feb-2025)" class="text-[10px] bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded transition">Sheet Date</button>
+          <button id="resetTodayBtn" class="text-[10px] bg-slate-700 hover:bg-slate-600 text-slate-200 px-1.5 py-0.5 rounded transition">Today</button>
+        </div>
+
+        <!-- Role & User Profile Box -->
+        <div class="flex items-center gap-2 bg-slate-800 border border-slate-700 px-2.5 py-1.5 rounded-lg">
+          <span id="roleBadge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">ADMIN</span>
+          <span id="currentUserEmailDisplay" class="text-xs font-medium text-slate-200 max-w-[140px] truncate" title="Logged in email">admin@shipyard.com</span>
+          <button id="googleSignInBtn" class="text-[11px] bg-white text-slate-900 hover:bg-slate-100 font-bold px-2 py-0.5 rounded transition">
+            Sign In
+          </button>
+        </div>
+
+        <!-- Share & Role Access Button -->
+        <button id="openShareModalBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-2 rounded-xl shadow flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+          </svg>
+          <span>Share & Access</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Read-Only Banner (Automatically displayed when current user is Viewer) -->
+    <div id="viewerBanner" class="hidden bg-amber-500/20 border-t border-amber-500/30 px-4 py-1.5 text-center text-xs text-amber-200 font-medium">
+      🔒 <strong>View-Only Mode:</strong> You have Viewer permission. Contact the Admin (<span id="viewerAdminContact" class="underline font-bold"></span>) to request <strong>Editor</strong> access.
+    </div>
+
+    <!-- 5-Tab Main Navigation Bar -->
+    <div class="bg-slate-800/90 border-t border-slate-700/80">
+      <div class="max-w-[1680px] mx-auto px-4 flex items-center gap-1.5 overflow-x-auto py-2">
+        <button data-tab="company-summary" class="nav-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition whitespace-nowrap bg-sky-600 text-white shadow">
+          <span>1. Company All-Hulls Summary</span>
+        </button>
+        <button data-tab="hull-summary" class="nav-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition whitespace-nowrap text-slate-300 hover:bg-slate-700">
+          <span>2. Individual Hull Summary</span>
+        </button>
+        <button data-tab="production" class="nav-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition whitespace-nowrap text-slate-300 hover:bg-slate-700">
+          <span>3. Production & Reminder</span>
+        </button>
+        <button data-tab="inspection" class="nav-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition whitespace-nowrap text-slate-300 hover:bg-slate-700">
+          <span>4. Inspection & Tank Test</span>
+        </button>
+        <button data-tab="store" class="nav-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition whitespace-nowrap text-slate-300 hover:bg-slate-700">
+          <span>5. Store & Requisition</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-[1680px] w-full mx-auto px-4 py-5 space-y-5">
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 1: COMPANY ALL-HULLS SUMMARY                                   -->
+    <!-- ===================================================================== -->
+    <div id="view-company-summary" class="tab-view space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-600" id="companySummaryShipyardLabel">RADIANT SHIPYARD LTD.</div>
+          <h2 class="text-lg font-extrabold text-slate-900">Company Master Overview — All Hulls / Projects</h2>
+          <p class="text-xs text-slate-500">Overview of ongoing shipbuilding projects, delivery schedules, and requisition statuses</p>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          <button id="companyAddHullBtn" class="editor-only-btn bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm transition">+ Add New Hull / Project</button>
+          <button id="exportCompanyCsvBtn" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition">Export All-Hulls CSV</button>
+          <button onclick="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold px-3 py-2 rounded-lg transition">Print Report</button>
+        </div>
+      </div>
+
+      <!-- Company-Wide KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="companyKpiGrid"></div>
+
+      <!-- Visual Hull Cards Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" id="companyHullCardsGrid"></div>
+
+      <!-- Company Master Comparison Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-slate-800 text-white flex items-center justify-between">
+          <h3 class="text-xs font-bold uppercase tracking-wider">All Hulls Master Comparison Matrix</h3>
+          <span class="text-[11px] text-slate-300">Click "Open Summary" to view individual hull breakdown</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+            <thead class="bg-slate-100 text-slate-700 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3 font-bold">Hull No</th>
+                <th class="py-2.5 px-3 font-bold">Vessel Name</th>
+                <th class="py-2.5 px-3 font-bold">Shipyard</th>
+                <th class="py-2.5 px-3 font-bold">Owner</th>
+                <th class="py-2.5 px-3 font-bold">Date of Delivery</th>
+                <th class="py-2.5 px-3 font-bold text-center">Overall Progress</th>
+                <th class="py-2.5 px-3 font-bold text-center">Req. Send</th>
+                <th class="py-2.5 px-3 font-bold text-center">Req. Purchased</th>
+                <th class="py-2.5 px-3 font-bold text-center">15d Alerts</th>
+                <th class="py-2.5 px-3 font-bold text-center">Overdue</th>
+                <th class="py-2.5 px-3 font-bold text-center no-print">Action</th>
+              </tr>
+            </thead>
+            <tbody id="companyComparisonTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 2: INDIVIDUAL HULL SUMMARY                                       -->
+    <!-- ===================================================================== -->
+    <div id="view-hull-summary" class="tab-view hidden space-y-5">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-600" id="indSummaryShipyardTag">RADIANT SHIPYARD LTD.</span>
+            <h2 class="text-lg font-extrabold text-slate-900" id="indSummaryHeading">Hull Summary Sheet</h2>
+          </div>
+          <div class="flex items-center gap-2 no-print">
+            <button id="exportIndSummaryCsvBtn" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">Export Hull Summary CSV</button>
+            <button onclick="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold px-3 py-1.5 rounded-lg transition">Print Summary</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <!-- Left Vessel Metadata Grid (Inline Editable for Editors/Admin) -->
+          <div class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+              <label class="block text-[10px] font-bold uppercase text-slate-400">Shipyard Name</label>
+              <select data-meta="shipyardName" id="indHullShipyardSelect" class="hull-meta-input editable-field w-full font-bold text-slate-900 bg-transparent border-b border-slate-300 focus:border-sky-500 focus:outline-none mt-0.5"></select>
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+              <label class="block text-[10px] font-bold uppercase text-slate-400">Vessel Name</label>
+              <input type="text" data-meta="vesselName" class="hull-meta-input editable-field w-full font-bold text-slate-900 bg-transparent border-b border-slate-300 focus:border-sky-500 focus:outline-none mt-0.5" />
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+              <label class="block text-[10px] font-bold uppercase text-slate-400">Hull No</label>
+              <input type="text" data-meta="hullNo" class="hull-meta-input editable-field w-full font-bold text-slate-900 bg-transparent border-b border-slate-300 focus:border-sky-500 focus:outline-none mt-0.5" />
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+              <label class="block text-[10px] font-bold uppercase text-slate-400">Owner</label>
+              <input type="text" data-meta="owner" class="hull-meta-input editable-field w-full font-bold text-slate-900 bg-transparent border-b border-slate-300 focus:border-sky-500 focus:outline-none mt-0.5" />
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+              <label class="block text-[10px] font-bold uppercase text-slate-400">Designed By</label>
+              <input type="text" data-meta="designedBy" class="hull-meta-input editable-field w-full font-bold text-slate-900 bg-transparent border-b border-slate-300 focus:border-sky-500 focus:outline-none mt-0.5" />
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+              <label class="block text-[10px] font-bold uppercase text-slate-400">Date of Delivery</label>
+              <input type="text" data-meta="deliveryDate" class="hull-meta-input editable-field w-full font-bold text-slate-900 bg-transparent border-b border-slate-300 focus:border-sky-500 focus:outline-none mt-0.5" />
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+              <label class="block text-[10px] font-bold uppercase text-slate-400">Report Date</label>
+              <input type="date" data-meta="reportDate" class="hull-meta-input editable-field w-full font-bold text-slate-900 bg-transparent border-b border-slate-300 focus:border-sky-500 focus:outline-none mt-0.5" />
+            </div>
+            <div class="bg-sky-50 p-2.5 rounded-lg border border-sky-200 flex flex-col justify-center">
+              <span class="block text-[10px] font-bold uppercase text-sky-700">Total Completed %</span>
+              <span id="indTotalCompletedBadge" class="text-xl font-extrabold text-sky-900">0.00%</span>
+            </div>
+          </div>
+
+          <!-- Right Requisition Status Box -->
+          <div class="lg:col-span-4 bg-amber-50/70 border border-amber-200 rounded-xl p-3 flex flex-col justify-between">
+            <div class="flex items-center justify-between border-b border-amber-200 pb-1.5">
+              <span class="text-xs font-extrabold text-amber-900 uppercase">Requisition Status (Auto-Synced)</span>
+              <span class="text-[10px] text-amber-700 font-semibold">From Store Sheet</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 my-2 text-center">
+              <div class="bg-white rounded-lg p-2 border border-amber-200 shadow-sm">
+                <div class="text-[11px] font-semibold text-slate-500">Send</div>
+                <div id="indReqSendCount" class="text-2xl font-extrabold text-sky-700">0</div>
+              </div>
+              <div class="bg-white rounded-lg p-2 border border-amber-200 shadow-sm">
+                <div class="text-[11px] font-semibold text-slate-500">Purchased</div>
+                <div id="indReqPurchasedCount" class="text-2xl font-extrabold text-emerald-700">0</div>
+              </div>
+            </div>
+            <p class="text-[11px] text-amber-800">Updates automatically when Store requisitions change.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Master 11-Category Weightage & Completion Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-800 text-white flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider">Project Weightage & Section Completion Breakdown</span>
+          <span class="text-[11px] text-sky-300">Section % auto-calculates from Production sheet tasks</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-100 text-slate-700 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3 font-bold w-12 text-center">SL</th>
+                <th class="py-2.5 px-3 font-bold">Event Description (Major Work Package)</th>
+                <th class="py-2.5 px-3 font-bold text-center">Section Avg %</th>
+                <th class="py-2.5 px-3 font-bold text-center">Weightage % in respect of Total Project</th>
+                <th class="py-2.5 px-3 font-bold text-center">Completed % in respect of Total Project</th>
+                <th class="py-2.5 px-3 font-bold text-center">Start Date</th>
+                <th class="py-2.5 px-3 font-bold text-center">End Date</th>
+                <th class="py-2.5 px-3 font-bold min-w-[160px]">Visual Progress</th>
+              </tr>
+            </thead>
+            <tbody id="indSummaryTableBody" class="divide-y divide-slate-200"></tbody>
+            <tfoot id="indSummaryTableFoot" class="bg-slate-900 text-white font-bold"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 3: PRODUCTION & REMINDER SCHEDULE                                -->
+    <!-- ===================================================================== -->
+    <div id="view-production" class="tab-view hidden space-y-4">
+      <!-- Print-only Title Header -->
+      <div class="hidden print:block border-b-2 border-slate-800 pb-2 mb-2">
+        <div class="text-xs font-bold uppercase text-sky-700" id="prodPrintShipyard">SHIPYARD PRODUCTION SCHEDULE</div>
+        <h2 class="text-base font-extrabold text-slate-900" id="prodPrintHeading">Production & Reminder Schedule</h2>
+      </div>
+
+      <div class="bg-white rounded-xl p-3.5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex items-center gap-1.5 flex-wrap text-xs">
+          <span class="font-bold text-slate-700 mr-1">Reminder Rules:</span>
+          <span class="px-2 py-1 rounded bg-slate-100 text-slate-500 border border-slate-200">&gt;15d: Blank</span>
+          <span class="px-2 py-1 rounded bg-yellow-300 text-slate-950 border border-yellow-400 font-bold">≤15d: work start</span>
+          <span class="px-2 py-1 rounded bg-white text-slate-800 border border-slate-300 font-semibold">Req="send": Normal</span>
+          <span class="px-2 py-1 rounded bg-purple-700 text-white font-semibold">Running: work start</span>
+          <span class="px-2 py-1 rounded bg-red-600 text-white font-semibold">Overdue: work start</span>
+          <span class="px-2 py-1 rounded bg-green-600 text-white font-semibold">100%: work start</span>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <input type="text" id="prodSearchInput" placeholder="Search activity..." class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 w-44" />
+          <select id="prodStatusFilter" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium">
+            <option value="ALL">All Statuses</option>
+            <option value="YELLOW">Yellow (15d Alert)</option>
+            <option value="SENT">Normal (Req Sent)</option>
+            <option value="PURPLE">Purple (Running)</option>
+            <option value="RED">Red (Overdue)</option>
+            <option value="GREEN">Green (100% Done)</option>
+          </select>
+          <button id="addCustomSectionBtn" class="editor-only-btn bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">+ Add Section</button>
+          <button id="exportProdCsvBtn" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">Export CSV</button>
+          <button onclick="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold px-3 py-1.5 rounded-lg transition">Print Schedule</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto print-full max-h-[68vh]">
+          <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+            <thead class="bg-slate-800 text-slate-100 sticky top-0 z-20">
+              <tr>
+                <th class="py-2.5 px-3 font-semibold border-r border-slate-700 sticky left-0 bg-slate-800 z-20 min-w-[240px]">Event Description</th>
+                <th class="py-2.5 px-3 font-semibold border-r border-slate-700 text-center min-w-[105px]">Reminder</th>
+                <th class="py-2.5 px-2 font-semibold border-r border-slate-700 text-center">Start Date</th>
+                <th class="py-2.5 px-2 font-semibold border-r border-slate-700 text-center">End Date</th>
+                <th class="py-2.5 px-2 font-semibold border-r border-slate-700 text-center">Dur.<br><span class="text-[10px] font-normal text-slate-400">Day</span></th>
+                <th class="py-2.5 px-2 font-semibold border-r border-slate-700 text-center">Prog.<br><span class="text-[10px] font-normal text-slate-400">%</span></th>
+                <th class="py-2.5 px-2 font-semibold border-r border-slate-700 text-center">Comp.<br><span class="text-[10px] font-normal text-slate-400">Days</span></th>
+                <th class="py-2.5 px-2.5 font-semibold border-r border-slate-700 text-center bg-slate-700/80">Sub-Stages Breakdown<br><span class="text-[10px] font-normal text-slate-300">(Auto-Calculates Progress %)</span></th>
+                <th class="py-2.5 px-2 font-semibold border-r border-slate-700 text-center bg-amber-900/40 text-amber-200">Requisition<br><span class="text-[10px] font-normal text-amber-300/80">(Col AK)</span></th>
+                <th class="py-2.5 px-2 font-semibold border-r border-slate-700 text-center">Material<br><span class="text-[10px] font-normal text-slate-400">(Col AL)</span></th>
+                <th class="py-2.5 px-3 font-semibold border-r border-slate-700 min-w-[200px]">Timeline Bar</th>
+                <th class="py-2.5 px-2.5 font-semibold border-r border-slate-700">Remarks</th>
+                <th class="py-2.5 px-2 font-semibold text-center no-print">Del</th>
+              </tr>
+            </thead>
+            <tbody id="prodTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 4: INSPECTION & TANK TEST PLAN                                   -->
+    <!-- ===================================================================== -->
+    <div id="view-inspection" class="tab-view hidden space-y-4">
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-sky-600 hidden print:block" id="inspPrintHullLabel"></span>
+          <h2 class="text-base font-extrabold text-slate-900">Hull Inspection & Tank Test Plan</h2>
+          <p class="text-xs text-slate-500">Fitting & Welding Inspection dates, Tank Test schedule, and QC/Class Status</p>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          <button id="addInspectionRowBtn" class="editor-only-btn bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition">+ Add Inspection / Tank Row</button>
+          <button onclick="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold px-3.5 py-2 rounded-lg transition">Print Inspection</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+            <thead class="bg-slate-800 text-white">
+              <tr>
+                <th class="py-2.5 px-3 font-bold">Location</th>
+                <th class="py-2.5 px-3 font-bold">Tank / Compartment Name</th>
+                <th class="py-2.5 px-3 font-bold text-center">Fitting & Welding Insp. Start</th>
+                <th class="py-2.5 px-3 font-bold text-center">Fitting & Welding Insp. End</th>
+                <th class="py-2.5 px-3 font-bold text-center">Tank Test Plan</th>
+                <th class="py-2.5 px-3 font-bold text-center">Inspection Status</th>
+                <th class="py-2.5 px-3 font-bold">Remarks</th>
+                <th class="py-2.5 px-2 font-bold text-center no-print">Del</th>
+              </tr>
+            </thead>
+            <tbody id="inspectionTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 5: STORE & REQUISITION CHECKLIST                                 -->
+    <!-- ===================================================================== -->
+    <div id="view-store" class="tab-view hidden space-y-4">
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-sky-600 hidden print:block" id="storePrintHullLabel"></span>
+          <h2 class="text-base font-extrabold text-slate-900">Store & Purchase Requisition Checklist (Yard & Head Office)</h2>
+          <p class="text-xs text-slate-500">Totals here automatically update the Requisition Status box on the Individual & Company Summary pages</p>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          <button id="addStoreRowBtn" class="editor-only-btn bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition">+ Add Requisition Entry</button>
+          <button onclick="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold px-3.5 py-2 rounded-lg transition">Print Requisition</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+            <thead class="bg-slate-800 text-white">
+              <tr>
+                <th class="py-2.5 px-3 font-bold text-center w-14">SL No</th>
+                <th class="py-2.5 px-3 font-bold">Requisition Date (Yard)</th>
+                <th class="py-2.5 px-3 font-bold">Requisition Number</th>
+                <th class="py-2.5 px-3 font-bold">Item / Description</th>
+                <th class="py-2.5 px-3 font-bold text-center bg-sky-900">Yard Status</th>
+                <th class="py-2.5 px-3 font-bold text-center bg-indigo-900">Head Office Status</th>
+                <th class="py-2.5 px-3 font-bold text-center">Requisition Received Date</th>
+                <th class="py-2.5 px-2 font-bold text-center no-print">Del</th>
+              </tr>
+            </thead>
+            <tbody id="storeTableBody" class="divide-y divide-slate-200"></tbody>
+            <tfoot id="storeTableFoot" class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collaborative Office Activity Bar -->
+    <section class="bg-white rounded-xl p-3.5 shadow-sm border border-slate-200 no-print">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          Office Live Collaboration Log
+        </h3>
+        <span class="text-[11px] text-slate-400" id="teamRoomLabel">Workspace Ready</span>
+      </div>
+      <div id="activityFeedList" class="flex flex-wrap gap-2 text-xs text-slate-600">
+        <span class="bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">System ready.</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: EDIT & SAVE SHIPYARD NAME                                      -->
+  <!-- ======================================================================= -->
+  <div id="shipyardModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200 text-xs">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Manage & Save Shipyard Name</h3>
+        <button id="closeShipyardModalBtn" class="text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
+      </div>
+      <div class="space-y-4 mt-4">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Type Custom Shipyard / Company Name</label>
+          <div class="flex gap-2">
+            <input type="text" id="customShipyardInput" placeholder="e.g., Radiant Shipyard Ltd." class="flex-1 border border-slate-300 rounded-lg px-3 py-2 font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            <button id="saveCustomShipyardBtn" class="bg-sky-600 hover:bg-sky-500 text-white font-bold px-3.5 py-2 rounded-lg transition">
+              Save & Apply
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1">Saves permanently to your Shipyard list and sets it as the active header name.</p>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">Saved Shipyards List (Click to Activate)</label>
+          <div id="savedShipyardsList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: SHARE & ADMIN ROLE-BASED ACCESS CONTROL (EMAIL INVITE)         -->
+  <!-- ======================================================================= -->
+  <div id="shareModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border border-slate-200 text-xs space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Share & Team Access Control</h3>
+          <p class="text-[11px] text-slate-500">Admin controls who can edit (Editor) or only view (Viewer) via Email</p>
+        </div>
+        <button id="closeShareModalBtn" class="text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
+      </div>
+
+      <!-- Admin Invite Form (Only active for Admin) -->
+      <div id="adminInviteSection" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+        <label class="block font-bold text-slate-800">Invite Team Member by Email</label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="email" id="inviteEmailInput" placeholder="colleague@gmail.com" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <select id="inviteRoleSelect" class="border border-slate-300 rounded-lg px-2.5 py-2 bg-white font-bold text-slate-800">
+            <option value="editor">Editor (Can Edit)</option>
+            <option value="viewer">Viewer (Read Only)</option>
+          </select>
+          <button id="addMemberAccessBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2 rounded-lg transition shrink-0">
+            + Grant Access
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-500">
+          • <strong>Editor:</strong> Can update progress, dates, requisitions, inspections & add hulls.<br>
+          • <strong>Viewer:</strong> Can view & export reports, but all editing fields are locked.
+        </p>
+      </div>
+
+      <!-- Authorized Members List -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="font-bold text-slate-700">Authorized People with Access</span>
+          <span class="text-[11px] text-slate-400">Synced live to Cloud</span>
+        </div>
+        <div id="authorizedMembersList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden max-h-52 overflow-y-auto"></div>
+      </div>
+
+      <!-- Copy Workspace Link & Role Simulator -->
+      <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px] font-semibold text-slate-500">Test Role View:</span>
+          <select id="rolePreviewSimulator" class="border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-bold bg-slate-50">
+            <option value="REAL">My Actual Account Role</option>
+            <option value="admin">Preview as Admin</option>
+            <option value="editor">Preview as Editor</option>
+            <option value="viewer">Preview as Viewer (Locked)</option>
+          </select>
+        </div>
+        <button id="copyShareLinkBtn" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-3.5 py-2 rounded-lg transition">
+          Copy Workspace Link
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 3: ADD NEW HULL / PROJECT                                         -->
+  <!-- ======================================================================= -->
+  <div id="newHullModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Add New Hull / Vessel Project</h3>
+        <button id="closeNewHullModalBtn" class="text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
+      </div>
+      <form id="newHullForm" class="space-y-3.5 mt-4 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Shipyard Name *</label>
+          <select id="newHullShipyardSelect" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Hull No *</label>
+            <input type="text" id="newHullNo" required placeholder="e.g., RSL-108" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Vessel Name</label>
+            <input type="text" id="newVesselName" placeholder="e.g., TBN / SPB-03" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Owner</label>
+            <input type="text" id="newHullOwner" placeholder="e.g., MPA" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Designed By</label>
+            <input type="text" id="newHullDesigner" placeholder="e.g., RMDSL" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Date of Delivery</label>
+          <input type="text" id="newHullDelivery" placeholder="e.g., December 2026" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <input type="checkbox" id="cloneTemplateCheck" checked class="rounded text-sky-600 focus:ring-sky-500" />
+          <label for="cloneTemplateCheck" class="text-slate-600">Pre-fill standard 11 shipbuilding sections, tasks & tank inspection list</label>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" id="cancelNewHullBtn" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-sky-600 text-white font-semibold hover:bg-sky-500">Create Hull</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Modal -->
+  <div id="confirmDeleteModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 border border-slate-200 text-xs">
+      <h3 class="text-base font-bold text-slate-900">Delete Hull Project?</h3>
+      <p class="text-slate-600 mt-2" id="confirmDeleteText">Are you sure you want to delete this hull project?</p>
+      <div class="flex justify-end gap-2 mt-4">
+        <button id="cancelDeleteModalBtn" class="px-3.5 py-2 rounded-lg border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="confirmDeleteActionBtn" class="px-3.5 py-2 rounded-lg bg-red-600 font-semibold text-white hover:bg-red-500">Delete Permanently</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 transform translate-y-20 opacity-0 transition-all duration-300 z-50"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // --- 1. Master Shipbuilding Template (HUll-106 SPB.xlsx) ---
+    const STANDARD_SECTIONS = [
+      { key: "Design & Drawing", weightage: 5, stageType: "design", labels: ["Sub. to Class %", "Class Appr. %"] },
+      { key: "Hull Construction/Steel Works", weightage: 40, stageType: "steel", labels: ["Cutting %", "Fitting %", "Welding %", "QC/Class %"] },
+      { key: "Hull Piping & System", weightage: 10, stageType: "steel", labels: ["Cutting %", "Fitting %", "Welding %", "QC/Class %"] },
+      { key: "Generator and Machineries Installation", weightage: 5, stageType: "machinery", labels: ["Foundation %", "Fitting %", "Alignment %", "QC/Class %"] },
+      { key: "Out Fitting works", weightage: 2, stageType: "steel", labels: ["Cutting %", "Fitting %", "Welding %", "QC/Class %"] },
+      { key: "Electrical & Electrification Works", weightage: 5, stageType: "electrical", labels: ["Hot Work %", "Cable Lay %", "Install %", "Commiss. %"] },
+      { key: "Civil, Interior Accessories, Carpentry & Paneling Work", weightage: 1, stageType: "civil", labels: ["Insulation %", "Paneling %", "Furniture %", "QC Appr. %"] },
+      { key: "Sand Blasting & Painting", weightage: 5, stageType: "painting", labels: ["1st Coat %", "2nd Coat %", "3rd Coat %", "Insp. %"] },
+      { key: "Procurement", weightage: 25, stageType: "procurement", labels: ["BOQ %", "Sourcing %", "CS/PI/LC %", "Shipping %"] },
+      { key: "Launching & Sea Trial", weightage: 2, stageType: "trial", labels: ["Dock Trial %", "Sea Trial %"] },
+      { key: "Delivery", weightage: 0, stageType: "trial", labels: ["Docs %", "Handover %"] }
+    ];
+
+    function buildRSL106Data(shipyardName = "RADIANT SHIPYARD LTD.") {
+      return {
+        id: "RSL-106",
+        shipyardName,
+        hullNo: "RSL-106",
+        vesselName: "TBN (SPB-01)",
+        owner: "MPA",
+        designedBy: "RMDSL",
+        deliveryDate: "Mid of April 2025",
+        reportDate: "2025-02-16",
+        revision: "Rev-03",
+        updatedAt: Date.now(),
+        sectionWeights: {
+          "Design & Drawing": 5,
+          "Hull Construction/Steel Works": 40,
+          "Hull Piping & System": 10,
+          "Generator and Machineries Installation": 5,
+          "Out Fitting works": 2,
+          "Electrical & Electrification Works": 5,
+          "Civil, Interior Accessories, Carpentry & Paneling Work": 1,
+          "Sand Blasting & Painting": 5,
+          "Procurement": 25,
+          "Launching & Sea Trial": 2,
+          "Delivery": 0
+        },
+        tasks: [
+          { id: "d1", section: "Design & Drawing", description: "General Arrangement Drawing, Lines Plan & Midship Section Drawing", startDate: "2024-09-08", endDate: "2024-12-16", stages: [80, 80], progress: 80, requisition: "send", material: "N/A", remarks: "Class review" },
+          { id: "d2", section: "Design & Drawing", description: "Hull Structure & Related Production Drawing", startDate: "2024-12-15", endDate: "2024-12-20", stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Approved" },
+          { id: "d3", section: "Design & Drawing", description: "Outfitting Drawings", startDate: "2024-12-16", endDate: "2024-12-21", stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Approved" },
+          { id: "d4", section: "Design & Drawing", description: "Freeboard & Stability", startDate: "2024-12-17", endDate: "2024-12-22", stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Approved" },
+          { id: "d5", section: "Design & Drawing", description: "Machinery Layout & Hull Piping System Drawing", startDate: "2024-12-18", endDate: "2024-12-23", stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Approved" },
+          { id: "d6", section: "Design & Drawing", description: "Electrical Equipment Drawing", startDate: "2024-12-19", endDate: "2024-12-24", stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Approved" },
+          { id: "d7", section: "Design & Drawing", description: "Life Saving & Fire Protection Drawing", startDate: "2024-12-20", endDate: "2024-12-25", stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Approved" },
+          { id: "d8", section: "Design & Drawing", description: "Others", startDate: "2024-12-21", endDate: "2024-12-26", stages: [100, 100], progress: 100, requisition: "send", material: "N/A", remarks: "Completed" },
+          { id: "h1", section: "Hull Construction/Steel Works", description: "TRANSVERSE BHD & WEB CONSTRUCTION", startDate: "2024-12-13", endDate: "2024-12-24", stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "" },
+          { id: "h2", section: "Hull Construction/Steel Works", description: "Superstructures and deckhouses", startDate: "2025-01-01", endDate: "2025-01-07", stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "" },
+          { id: "h3", section: "Hull Construction/Steel Works", description: "SEA CHEST DETAIL", startDate: "2025-01-01", endDate: "2025-01-04", stages: [100, 100, 95, 0], progress: 74, requisition: "send", material: "In Store", remarks: "Welding near complete" },
+          { id: "h4", section: "Hull Construction/Steel Works", description: "Fender Scheme", startDate: "2025-01-01", endDate: "2025-01-15", stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "" },
+          { id: "h5", section: "Hull Construction/Steel Works", description: "MAIN ENGINE & GEAR BOX FOUNDATION & Engine Room", startDate: "2025-02-15", endDate: "2025-02-28", stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "" },
+          { id: "h6", section: "Hull Construction/Steel Works", description: "Stern Tube", startDate: "2025-01-01", endDate: "2025-01-18", stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "" },
+          { id: "h7", section: "Hull Construction/Steel Works", description: "Steering Gear Arrangement & Rudder Construction", startDate: "2025-01-25", endDate: "2025-01-31", stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "" },
+          { id: "p1", section: "Hull Piping & System", description: "Bilge & Ballast System Piping", startDate: "2024-12-26", endDate: "2025-01-20", stages: [100, 100, 100, 90], progress: 98, requisition: "send", material: "In Store", remarks: "" },
+          { id: "p2", section: "Hull Piping & System", description: "Fuel Oil & Fresh Water Piping", startDate: "2025-01-05", endDate: "2025-02-10", stages: [100, 95, 85, 80], progress: 90, requisition: "send", material: "In Store", remarks: "" },
+          { id: "p3", section: "Hull Piping & System", description: "Fire Main & Deck Wash System", startDate: "2025-01-15", endDate: "2025-02-25", stages: [100, 80, 70, 50], progress: 75, requisition: "send", material: "In Store", remarks: "Hydro test next" },
+          { id: "m1", section: "Generator and Machineries Installation", description: "Main Propulsion Engine & Gearbox Installation", startDate: "2025-01-10", endDate: "2025-02-20", stages: [100, 100, 80, 60], progress: 85, requisition: "send", material: "In Store", remarks: "Shaft alignment" },
+          { id: "m2", section: "Generator and Machineries Installation", description: "Marine Diesel Generators & Pumps Installation", startDate: "2025-01-18", endDate: "2025-02-28", stages: [100, 90, 70, 50], progress: 78, requisition: "send", material: "In Store", remarks: "" },
+          { id: "o1", section: "Out Fitting works", description: "Doors, Hatches, Manholes, Windows & Skylight", startDate: "2025-01-10", endDate: "2025-02-22", stages: [100, 95, 90, 75], progress: 90, requisition: "send", material: "In Store", remarks: "" },
+          { id: "o2", section: "Out Fitting works", description: "Anchor Windlass, Bollards, Railings & Mast", startDate: "2025-01-20", endDate: "2025-03-05", stages: [100, 85, 70, 50], progress: 76, requisition: "send", material: "In Store", remarks: "" },
+          { id: "e1", section: "Electrical & Electrification Works", description: "Main Switchboard, Cable Tray & Power Cable Laying", startDate: "2025-01-15", endDate: "2025-03-10", stages: [100, 90, 75, 40], progress: 76, requisition: "send", material: "In Store", remarks: "" },
+          { id: "e2", section: "Electrical & Electrification Works", description: "Navigation, Communication & Alarm System", startDate: "2025-02-01", endDate: "2025-03-20", stages: [90, 75, 50, 20], progress: 59, requisition: "send", material: "In Transit", remarks: "" },
+          { id: "c1", section: "Civil, Interior Accessories, Carpentry & Paneling Work", description: "Accommodation Insulation, Ceiling, Bulkhead Paneling & Deck Covering", startDate: "2025-01-25", endDate: "2025-03-15", stages: [100, 80, 65, 50], progress: 74, requisition: "send", material: "In Store", remarks: "" },
+          { id: "pt1", section: "Sand Blasting & Painting", description: "Hull Exterior, Underwater & Deck Sand Blasting & Coating", startDate: "2025-01-20", endDate: "2025-03-25", stages: [100, 85, 60, 50], progress: 74, requisition: "send", material: "In Store", remarks: "" },
+          { id: "pr1", section: "Procurement", description: "Hull Steel Plates, Profiles & Welding Consumables", startDate: "2024-09-01", endDate: "2024-12-15", stages: [100, 100, 100, 100], progress: 100, requisition: "send", material: "In Store", remarks: "100% Received" },
+          { id: "pr2", section: "Procurement", description: "Main Engine, Gearbox, Propellers & Generators", startDate: "2024-09-15", endDate: "2025-01-30", stages: [100, 100, 100, 90], progress: 98, requisition: "send", material: "In Store", remarks: "" },
+          { id: "pr3", section: "Procurement", description: "Navigation, Safety & Deck Machinery Equipment", startDate: "2024-10-15", endDate: "2025-03-10", stages: [100, 100, 85, 70], progress: 89, requisition: "send", material: "In Transit", remarks: "" },
+          { id: "tr1", section: "Launching & Sea Trial", description: "Vessel Launching, Inclining Test, Dock Trial & Sea Trial", startDate: "2025-03-20", endDate: "2025-04-10", stages: [0, 0], progress: 0, requisition: "pending", material: "N/A", remarks: "Scheduled April 2025" },
+          { id: "dl1", section: "Delivery", description: "Final Class Certificates & Vessel Handover to Owner (MPA)", startDate: "2025-04-12", endDate: "2025-04-15", stages: [0, 0], progress: 0, requisition: "pending", material: "N/A", remarks: "Final Milestone" }
+        ],
+        inspections: [
+          { id: "i1", location: "FWD", compartment: "FPT (P)", start: "2024-12-29", end: "2024-12-30", tankTest: "2025-01-01", status: "Passed", remarks: "" },
+          { id: "i2", location: "FWD", compartment: "FPT (S)", start: "2024-12-29", end: "2024-12-30", tankTest: "2025-01-01", status: "Passed", remarks: "" },
+          { id: "i3", location: "FWD", compartment: "Chain Locker", start: "2024-12-30", end: "2024-12-30", tankTest: "2025-01-01", status: "Passed", remarks: "" },
+          { id: "i4", location: "MID Body", compartment: "Cargo Hold", start: "2024-12-10", end: "2024-12-15", tankTest: "2025-01-05", status: "Passed", remarks: "" },
+          { id: "i5", location: "MID Body", compartment: "BWCT(P)", start: "2024-12-10", end: "2024-12-15", tankTest: "2025-01-05", status: "Passed", remarks: "" },
+          { id: "i6", location: "MID Body", compartment: "BWCT(S)", start: "2024-12-10", end: "2024-12-15", tankTest: "2025-01-05", status: "Passed", remarks: "" },
+          { id: "i7", location: "MID Body", compartment: "Pump Room", start: "2024-12-15", end: "2024-12-20", tankTest: "2025-01-05", status: "Remarks not Complete", remarks: "Minor touch-up" },
+          { id: "i8", location: "Engine Room", compartment: "FWT(S)", start: "2024-12-25", end: "2024-12-26", tankTest: "2025-01-04", status: "Passed", remarks: "" },
+          { id: "i9", location: "Engine Room", compartment: "FWT(P)", start: "2024-12-25", end: "2024-12-26", tankTest: "2025-01-04", status: "Passed", remarks: "" },
+          { id: "i10", location: "Superstructures and deckhouses", compartment: "Bridge Deck", start: "2024-12-29", end: "2024-12-30", tankTest: "2025-01-08", status: "Passed", remarks: "" }
+        ],
+        store: [
+          { id: "s1", reqDate: "2024-10-12", reqNo: "REQ-106-001", item: "AH36 Marine Steel Plates (8mm-16mm)", yardStatus: "send", hoStatus: "Purchased", receivedDate: "2024-11-02" },
+          { id: "s2", reqDate: "2024-11-05", reqNo: "REQ-106-002", item: "Seamless Sch-80 Piping & Valves", yardStatus: "send", hoStatus: "Purchased", receivedDate: "2024-12-01" },
+          { id: "s3", reqDate: "2024-12-10", reqNo: "REQ-106-003", item: "Marine Paints & Zinc Anodes", yardStatus: "send", hoStatus: "Purchased", receivedDate: "2025-01-12" },
+          { id: "s4", reqDate: "2025-01-18", reqNo: "REQ-106-004", item: "Navigation Lights & Radar Console", yardStatus: "send", hoStatus: "In Process", receivedDate: "" },
+          { id: "s5", reqDate: "2025-02-05", reqNo: "REQ-106-005", item: "Life Rafts & Fire Extinguishers", yardStatus: "Pending", hoStatus: "Pending", receivedDate: "" }
+        ]
+      };
+    }
+
+    function buildTemplateHull(hullNo, vesselName, owner, designedBy, deliveryDate, shipyardName, includeTemplate = true) {
+      const base = buildRSL106Data(shipyardName);
+      const cleanId = hullNo.toUpperCase().replace(/[^A-Z0-9]+/g, "-") + "-" + Math.floor(10 + Math.random() * 89);
+      base.id = cleanId;
+      base.shipyardName = shipyardName || "RADIANT SHIPYARD LTD.";
+      base.hullNo = hullNo;
+      base.vesselName = vesselName || "TBN";
+      base.owner = owner || "Owner";
+      base.designedBy = designedBy || "RMDSL";
+      base.deliveryDate = deliveryDate || "TBD";
+      base.reportDate = new Date().toISOString().split("T")[0];
+      base.revision = "Rev-00";
+
+      if (!includeTemplate) {
+        base.tasks = [];
+        base.inspections = [];
+        base.store = [];
+      } else {
+        const today = new Date();
+        const addDays = (d) => {
+          const dt = new Date(today);
+          dt.setDate(today.getDate() + d);
+          return dt.toISOString().split("T")[0];
+        };
+        base.tasks = base.tasks.slice(0, 12).map((t, idx) => ({
+          ...t,
+          id: "t-" + Date.now() + "-" + idx,
+          startDate: addDays(idx * 5 - 5),
+          endDate: addDays(idx * 5 + 15),
+          stages: t.stages.map(() => 0),
+          progress: 0,
+          requisition: idx === 0 ? "send" : "pending",
+          remarks: ""
+        }));
+        base.inspections = base.inspections.slice(0, 5).map((ins, idx) => ({
+          ...ins,
+          id: "ins-" + Date.now() + "-" + idx,
+          status: "Pending",
+          remarks: ""
+        }));
+        base.store = [
+          { id: "st-" + Date.now(), reqDate: addDays(0), reqNo: `REQ-${hullNo}-001`, item: "Initial Hull Steel Plates", yardStatus: "send", hoStatus: "In Process", receivedDate: "" }
+        ];
+      }
+      return base;
+    }
+
+    // --- 2. State, Workspace Settings (Shipyard Names + Admin/Editor/Viewer RBAC) ---
+    let db = null, auth = null, currentUser = null, isFirebaseReady = false;
+    let hullsMap = {};
+    let activeHullId = "RSL-106";
+    let activeTab = "company-summary";
+    let referenceDateStr = new Date().toISOString().split("T")[0];
+    let activityLogs = [];
+
+    // Workspace settings stored in Firestore: settings/workspace
+    let workspaceSettings = {
+      activeShipyard: "RADIANT SHIPYARD LTD.",
+      savedShipyards: [
+        "RADIANT SHIPYARD LTD.",
+        "SHAHJAHAN SHIP BUILDERS & ENGINEERS",
+        "THREE ANGLE MARINE LTD."
+      ],
+      adminEmail: "",
+      members: [
+        // { email: "colleague@gmail.com", role: "editor" | "viewer" }
+      ]
+    };
+
+    let simulatedRole = "REAL"; // "REAL" | "admin" | "editor" | "viewer"
+
+    const appId = typeof __app_id !== "undefined" ? __app_id : "shipyard-erp-multi-hull";
+
+    const hullSelector = document.getElementById("hullSelector");
+    const referenceDateInput = document.getElementById("referenceDateInput");
+    referenceDateInput.value = referenceDateStr;
+
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      box.textContent = msg;
+      box.classList.remove("translate-y-20", "opacity-0");
+      setTimeout(() => box.classList.add("translate-y-20", "opacity-0"), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getCurrentEmail() {
+      if (currentUser && currentUser.email) {
+        return currentUser.email.trim().toLowerCase();
+      }
+      return "admin@shipyard.local";
+    }
+
+    // Determine effective role ("admin" | "editor" | "viewer" | "none")
+    function getEffectiveRole() {
+      if (simulatedRole !== "REAL") return simulatedRole;
+
+      const email = getCurrentEmail();
+      const adminEmail = (workspaceSettings.adminEmail || "").trim().toLowerCase();
+
+      // If no admin claimed yet or anonymous local session, user is Admin
+      if (!adminEmail || email === "admin@shipyard.local" || email === adminEmail) {
+        return "admin";
+      }
+
+      const found = (workspaceSettings.members || []).find(
+        m => String(m.email).trim().toLowerCase() === email
+      );
+      if (found) {
+        return found.role === "editor" ? "editor" : "viewer";
+      }
+
+      // If signed in with a real email that is neither Admin nor invited
+      return "none";
+    }
+
+    function canEditData() {
+      const role = getEffectiveRole();
+      return role === "admin" || role === "editor";
+    }
+
+    function isAdminUser() {
+      return getEffectiveRole() === "admin";
+    }
+
+    function addActivityLog(msg) {
+      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const who = getCurrentEmail();
+      activityLogs.unshift(`[${time}] ${who}: ${msg}`);
+      if (activityLogs.length > 6) activityLogs.pop();
+      document.getElementById("activityFeedList").innerHTML = activityLogs
+        .map(l => `<span class="bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">${escapeHtml(l)}</span>`)
+        .join("");
+    }
+
+    function parseDateLocal(str) {
+      if (!str) return null;
+      const p = str.split("-");
+      if (p.length !== 3) return null;
+      return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 0, 0, 0, 0);
+    }
+
+    function calcDurationDays(startStr, endStr) {
+      const s = parseDateLocal(startStr);
+      const e = parseDateLocal(endStr);
+      if (!s || !e) return 0;
+      const d = Math.round((e - s) / 86400000) + 1;
+      return d > 0 ? d : 0;
+    }
+
+    // --- 3. Exact Reminder & Color Evaluation Engine ---
+    function evaluateTaskStatus(task) {
+      const sDate = parseDateLocal(task.startDate);
+      const eDate = parseDateLocal(task.endDate);
+      const today = parseDateLocal(referenceDateStr);
+      const prog = Number(task.progress) || 0;
+      const req = String(task.requisition || "").trim().toLowerCase();
+
+      if (!sDate || !today) {
+        return { code: "BLANK", text: "", cellClass: "bg-white text-slate-400" };
+      }
+
+      const fifteenDaysBefore = new Date(sDate);
+      fifteenDaysBefore.setDate(sDate.getDate() - 15);
+
+      if (today >= fifteenDaysBefore) {
+        if (prog >= 100) {
+          return { code: "GREEN", text: "work start", cellClass: "bg-green-600 text-white font-bold" };
+        }
+        if (eDate && today > eDate) {
+          return { code: "RED", text: "work start", cellClass: "bg-red-600 text-white font-bold" };
+        }
+        if (today >= sDate && (!eDate || today <= eDate)) {
+          return { code: "PURPLE", text: "work start", cellClass: "bg-purple-700 text-white font-bold" };
+        }
+        if (req === "send") {
+          return { code: "SENT", text: "work start", cellClass: "bg-white text-slate-800 font-semibold border border-slate-200" };
+        }
+        return { code: "YELLOW", text: "work start", cellClass: "bg-yellow-300 text-slate-950 font-bold" };
+      }
+
+      return { code: "BLANK", text: "", cellClass: "bg-white text-slate-400" };
+    }
+
+    function computeHullMetrics(hull) {
+      const sectionStats = STANDARD_SECTIONS.map(sec => {
+        const tasks = (hull.tasks || []).filter(t => t.section === sec.key);
+        const avgPct = tasks.length
+          ? tasks.reduce((sum, t) => sum + (Number(t.progress) || 0), 0) / tasks.length
+          : 0;
+        const weight = Number(hull.sectionWeights?.[sec.key] ?? sec.weightage) || 0;
+        const weightedDone = (avgPct * weight) / 100;
+
+        let minStart = "";
+        let maxEnd = "";
+        tasks.forEach(t => {
+          if (t.startDate && (!minStart || t.startDate < minStart)) minStart = t.startDate;
+          if (t.endDate && (!maxEnd || t.endDate > maxEnd)) maxEnd = t.endDate;
+        });
+
+        return {
+          section: sec.key,
+          avgPct,
+          weight,
+          weightedDone,
+          startDate: minStart,
+          endDate: maxEnd
+        };
+      });
+
+      const totalWeight = sectionStats.reduce((s, x) => s + x.weight, 0);
+      const totalCompletedPct = sectionStats.reduce((s, x) => s + x.weightedDone, 0);
+
+      let yellowCount = 0, redCount = 0, purpleCount = 0, greenCount = 0;
+      (hull.tasks || []).forEach(t => {
+        const st = evaluateTaskStatus(t);
+        if (st.code === "YELLOW") yellowCount++;
+        if (st.code === "RED") redCount++;
+        if (st.code === "PURPLE") purpleCount++;
+        if (st.code === "GREEN") greenCount++;
+      });
+
+      const storeSend = (hull.store || []).filter(s => String(s.yardStatus).toLowerCase() === "send").length;
+      const storePurchased = (hull.store || []).filter(s => String(s.hoStatus).toLowerCase() === "purchased").length;
+
+      return {
+        sectionStats,
+        totalWeight,
+        totalCompletedPct,
+        yellowCount,
+        redCount,
+        purpleCount,
+        greenCount,
+        reqSend: storeSend,
+        reqPurchased: storePurchased
+      };
+    }
+
+    // --- 4. Firebase Initialization & Real-Time Listeners ---
+    async function initApp() {
+      try {
+        if (typeof __firebase_config === "undefined") throw new Error("Local mode");
+        const app = initializeApp(JSON.parse(__firebase_config));
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else if (!auth.currentUser) {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, (user) => {
+          if (!user) return;
+          currentUser = user;
+          isFirebaseReady = true;
+          document.getElementById("syncStatusText").textContent = "Cloud Office Sync";
+          document.getElementById("teamRoomLabel").textContent = `Workspace: ${appId} | User: ${user.email || user.uid.slice(0, 8)}`;
+          subscribeWorkspaceSettings();
+          subscribeHulls();
+        });
+      } catch (e) {
+        isFirebaseReady = false;
+        document.getElementById("syncStatusText").textContent = "Interactive Mode";
+        const rsl106 = buildRSL106Data(workspaceSettings.activeShipyard);
+        const rsl107 = buildTemplateHull("RSL-107", "TBN (SPB-02)", "MPA", "RMDSL", "August 2025", workspaceSettings.activeShipyard, true);
+        hullsMap = { [rsl106.id]: rsl106, [rsl107.id]: rsl107 };
+        renderEverything();
+      }
+    }
+
+    function subscribeWorkspaceSettings() {
+      if (!isFirebaseReady || !currentUser) return;
+      const settingsDocRef = doc(db, "artifacts", appId, "public", "data", "shipyard_settings", "workspace");
+      onSnapshot(
+        settingsDocRef,
+        async (snap) => {
+          if (!snap.exists()) {
+            const initialAdmin = currentUser.email ? currentUser.email.toLowerCase() : "";
+            workspaceSettings.adminEmail = initialAdmin;
+            await saveWorkspaceSettings();
+          } else {
+            const data = snap.data();
+            workspaceSettings = {
+              activeShipyard: data.activeShipyard || "RADIANT SHIPYARD LTD.",
+              savedShipyards: Array.isArray(data.savedShipyards) && data.savedShipyards.length
+                ? data.savedShipyards
+                : ["RADIANT SHIPYARD LTD."],
+              adminEmail: data.adminEmail || "",
+              members: Array.isArray(data.members) ? data.members : []
+            };
+            // Claim admin automatically if none set yet and user signs in with email
+            if (!workspaceSettings.adminEmail && currentUser.email) {
+              workspaceSettings.adminEmail = currentUser.email.toLowerCase();
+              await saveWorkspaceSettings();
+            }
+          }
+          renderEverything();
+        },
+        (err) => console.error("Settings sync error:", err)
+      );
+    }
+
+    async function saveWorkspaceSettings() {
+      renderEverything();
+      if (isFirebaseReady && currentUser && db) {
+        try {
+          await setDoc(doc(db, "artifacts", appId, "public", "data", "shipyard_settings", "workspace"), workspaceSettings);
+        } catch (e) {
+          console.error(e);
+          showToast("Settings save failed — retrying...");
+        }
+      }
+    }
+
+    function subscribeHulls() {
+      if (!isFirebaseReady || !currentUser) return;
+      const colRef = collection(db, "artifacts", appId, "public", "data", "shipyard_hulls_v2");
+      onSnapshot(
+        colRef,
+        async (snap) => {
+          if (snap.empty) {
+            const h1 = buildRSL106Data(workspaceSettings.activeShipyard);
+            const h2 = buildTemplateHull("RSL-107", "TBN (SPB-02)", "MPA", "RMDSL", "August 2025", workspaceSettings.activeShipyard, true);
+            hullsMap = { [h1.id]: h1, [h2.id]: h2 };
+            await saveHull(h1);
+            await saveHull(h2);
+          } else {
+            const nextMap = {};
+            snap.forEach(d => { nextMap[d.id] = d.data(); });
+            hullsMap = nextMap;
+            if (!hullsMap[activeHullId]) activeHullId = Object.keys(hullsMap)[0];
+          }
+          renderEverything();
+        },
+        (err) => console.error("Hulls sync error:", err)
+      );
+    }
+
+    async function saveHull(hull) {
+      if (!canEditData()) {
+        showToast("View-Only Mode: Only Admin or Editors can save changes.");
+        return;
+      }
+      hull.updatedAt = Date.now();
+      hullsMap[hull.id] = hull;
+      renderEverything();
+      if (isFirebaseReady && currentUser && db) {
+        try {
+          await setDoc(doc(db, "artifacts", appId, "public", "data", "shipyard_hulls_v2", hull.id), hull);
+        } catch (e) {
+          console.error(e);
+          showToast("Cloud save failed — retrying...");
+        }
+      }
+    }
+
+    // --- 5. Role Enforcement & Header Sync ---
+    function applyRolePermissionsUI() {
+      const role = getEffectiveRole();
+      const email = getCurrentEmail();
+      const editable = canEditData();
+      const isAdmin = isAdminUser();
+
+      // Update Header Shipyard Name
+      document.getElementById("activeShipyardTitle").textContent = workspaceSettings.activeShipyard;
+      document.getElementById("companySummaryShipyardLabel").textContent = workspaceSettings.activeShipyard;
+
+      // Update User Email & Sign-In Button
+      const isRealEmail = currentUser && currentUser.email;
+      document.getElementById("currentUserEmailDisplay").textContent = isRealEmail ? currentUser.email : "Admin Session";
+      document.getElementById("googleSignInBtn").textContent = isRealEmail ? "Switch Account" : "Sign in Email";
+
+      // Update Role Badge
+      const badge = document.getElementById("roleBadge");
+      if (role === "admin") {
+        badge.textContent = "ADMIN";
+        badge.className = "text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40";
+      } else if (role === "editor") {
+        badge.textContent = "EDITOR";
+        badge.className = "text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+      } else {
+        badge.textContent = "VIEWER";
+        badge.className = "text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-slate-600/40 text-slate-300 border border-slate-500/40";
+      }
+
+      // Access Restricted Overlay (if logged in with uninvited real email)
+      const restrictedOverlay = document.getElementById("accessRestrictedOverlay");
+      if (role === "none") {
+        document.getElementById("restrictedEmailText").textContent = email;
+        document.getElementById("restrictedAdminEmailText").textContent = workspaceSettings.adminEmail || "Workspace Admin";
+        restrictedOverlay.classList.remove("hidden");
+        restrictedOverlay.classList.add("flex");
+      } else {
+        restrictedOverlay.classList.add("hidden");
+        restrictedOverlay.classList.remove("flex");
+      }
+
+      // Viewer Banner
+      const viewerBanner = document.getElementById("viewerBanner");
+      if (role === "viewer") {
+        document.getElementById("viewerAdminContact").textContent = workspaceSettings.adminEmail || "Admin";
+        viewerBanner.classList.remove("hidden");
+      } else {
+        viewerBanner.classList.add("hidden");
+      }
+
+      // Toggle Editor/Admin Buttons
+      document.querySelectorAll(".editor-only-btn").forEach(el => {
+        el.style.display = editable ? "" : "none";
+      });
+      document.querySelectorAll(".admin-only-btn").forEach(el => {
+        el.style.display = isAdmin ? "" : "none";
+      });
+
+      // Share Modal Admin Invite Form visibility
+      const adminInviteSection = document.getElementById("adminInviteSection");
+      if (adminInviteSection) {
+        adminInviteSection.style.display = isAdmin ? "block" : "none";
+      }
+    }
+
+    // --- 6. Rendering All Views ---
+    function renderEverything() {
+      applyRolePermissionsUI();
+
+      const hullIds = Object.keys(hullsMap);
+      if (!hullIds.length) return;
+      if (!hullsMap[activeHullId]) activeHullId = hullIds[0];
+
+      hullSelector.innerHTML = hullIds
+        .map(id => {
+          const h = hullsMap[id];
+          return `<option value="${escapeHtml(id)}">${escapeHtml(h.hullNo)} — ${escapeHtml(h.vesselName)}</option>`;
+        })
+        .join("");
+      hullSelector.value = activeHullId;
+
+      renderCompanySummaryPage();
+      renderIndividualHullSummaryPage();
+      renderProductionPage();
+      renderInspectionPage();
+      renderStorePage();
+      renderShipyardModalList();
+      renderAuthorizedMembersList();
+    }
+
+    // VIEW 1: Company All-Hulls Summary
+    function renderCompanySummaryPage() {
+      const allHulls = Object.values(hullsMap);
+      let fleetProgressSum = 0;
+      let totalSend = 0, totalPurchased = 0, totalOverdue = 0, totalYellow = 0;
+
+      const hullSummaries = allHulls.map(h => {
+        const m = computeHullMetrics(h);
+        fleetProgressSum += m.totalCompletedPct;
+        totalSend += m.reqSend;
+        totalPurchased += m.reqPurchased;
+        totalOverdue += m.redCount;
+        totalYellow += m.yellowCount;
+        return { hull: h, metrics: m };
+      });
+
+      const avgFleetPct = allHulls.length ? (fleetProgressSum / allHulls.length).toFixed(2) : "0.00";
+
+      document.getElementById("companyKpiGrid").innerHTML = `
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Total Active Hulls / Projects</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1">${allHulls.length} <span class="text-xs font-medium text-sky-600">Vessels</span></div>
+          <div class="text-[11px] text-slate-400 mt-1 truncate">${escapeHtml(workspaceSettings.activeShipyard)}</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Average Company Fleet Progress</div>
+          <div class="text-2xl font-extrabold text-sky-700 mt-1">${avgFleetPct}%</div>
+          <div class="w-full bg-slate-100 h-2 rounded-full mt-2 overflow-hidden">
+            <div class="bg-sky-600 h-full rounded-full" style="width:${Math.min(100, Number(avgFleetPct))}%"></div>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Total Requisitions (All Hulls)</div>
+          <div class="text-2xl font-extrabold text-emerald-700 mt-1">${totalPurchased} <span class="text-xs font-normal text-slate-500">Purchased /</span> ${totalSend} <span class="text-xs font-normal text-slate-500">Send</span></div>
+          <div class="text-[11px] text-slate-400 mt-1">Synced from all Hull Store sheets</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Company Schedule Alerts</div>
+          <div class="flex items-center gap-2 mt-1.5">
+            <span class="px-2.5 py-1 rounded-lg bg-yellow-300 text-slate-950 text-xs font-bold">${totalYellow} (15d Alert)</span>
+            <span class="px-2.5 py-1 rounded-lg bg-red-600 text-white text-xs font-bold">${totalOverdue} Overdue</span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("companyHullCardsGrid").innerHTML = hullSummaries
+        .map(({ hull, metrics }) => {
+          const pct = metrics.totalCompletedPct.toFixed(2);
+          const isCurrent = hull.id === activeHullId;
+          const yardLabel = hull.shipyardName || workspaceSettings.activeShipyard;
+          return `
+            <div class="bg-white rounded-xl p-4 border ${isCurrent ? "border-sky-500 ring-2 ring-sky-500/20" : "border-slate-200"} shadow-sm flex flex-col justify-between">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-sky-600">${escapeHtml(hull.hullNo)} • ${escapeHtml(yardLabel)}</span>
+                    <h4 class="text-base font-extrabold text-slate-900">${escapeHtml(hull.vesselName)}</h4>
+                  </div>
+                  <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-semibold border border-slate-200">Owner: ${escapeHtml(hull.owner)}</span>
+                </div>
+
+                <div class="mt-3">
+                  <div class="flex justify-between text-xs font-bold mb-1">
+                    <span class="text-slate-600">Overall Project Completion</span>
+                    <span class="text-sky-700">${pct}%</span>
+                  </div>
+                  <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                    <div class="bg-sky-600 h-full rounded-full transition-all" style="width:${Math.min(100, Number(pct))}%"></div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-slate-100 text-center text-[11px]">
+                  <div class="bg-slate-50 p-1.5 rounded">
+                    <div class="text-slate-400">Delivery</div>
+                    <div class="font-bold text-slate-800 truncate">${escapeHtml(hull.deliveryDate)}</div>
+                  </div>
+                  <div class="bg-amber-50 p-1.5 rounded">
+                    <div class="text-amber-700">15d Alert</div>
+                    <div class="font-bold text-amber-900">${metrics.yellowCount}</div>
+                  </div>
+                  <div class="bg-red-50 p-1.5 rounded">
+                    <div class="text-red-700">Overdue</div>
+                    <div class="font-bold text-red-900">${metrics.redCount}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 no-print">
+                <button data-open-hull="${escapeHtml(hull.id)}" data-goto="hull-summary" class="flex-1 bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold py-1.5 px-3 rounded-lg transition">
+                  Open Hull Summary
+                </button>
+                <button data-open-hull="${escapeHtml(hull.id)}" data-goto="production" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-1.5 px-3 rounded-lg transition">
+                  Production
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      document.getElementById("companyComparisonTableBody").innerHTML = hullSummaries
+        .map(({ hull, metrics }) => {
+          const pct = metrics.totalCompletedPct.toFixed(2);
+          const yardLabel = hull.shipyardName || workspaceSettings.activeShipyard;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 font-extrabold text-sky-700">${escapeHtml(hull.hullNo)}</td>
+              <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(hull.vesselName)}</td>
+              <td class="py-2.5 px-3 font-medium text-slate-600">${escapeHtml(yardLabel)}</td>
+              <td class="py-2.5 px-3">${escapeHtml(hull.owner)}</td>
+              <td class="py-2.5 px-3 font-medium">${escapeHtml(hull.deliveryDate)}</td>
+              <td class="py-2.5 px-3 text-center">
+                <div class="inline-flex items-center gap-2">
+                  <div class="w-20 bg-slate-200 h-2 rounded-full overflow-hidden">
+                    <div class="bg-sky-600 h-full" style="width:${Math.min(100, Number(pct))}%"></div>
+                  </div>
+                  <span class="font-extrabold text-slate-900">${pct}%</span>
+                </div>
+              </td>
+              <td class="py-2.5 px-3 text-center font-bold text-sky-700">${metrics.reqSend}</td>
+              <td class="py-2.5 px-3 text-center font-bold text-emerald-700">${metrics.reqPurchased}</td>
+              <td class="py-2.5 px-3 text-center">
+                <span class="px-2 py-0.5 rounded bg-yellow-200 text-slate-900 font-bold">${metrics.yellowCount}</span>
+              </td>
+              <td class="py-2.5 px-3 text-center">
+                <span class="px-2 py-0.5 rounded bg-red-100 text-red-700 font-bold">${metrics.redCount}</span>
+              </td>
+              <td class="py-2.5 px-3 text-center no-print">
+                <button data-open-hull="${escapeHtml(hull.id)}" data-goto="hull-summary" class="bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold px-2.5 py-1 rounded">
+                  Open Summary
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      document.querySelectorAll("[data-open-hull]").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          activeHullId = e.currentTarget.getAttribute("data-open-hull");
+          const targetTab = e.currentTarget.getAttribute("data-goto") || "hull-summary";
+          switchTab(targetTab);
+          renderEverything();
+        });
+      });
+    }
+
+    // VIEW 2: Individual Hull Summary
+    function renderIndividualHullSummaryPage() {
+      const hull = hullsMap[activeHullId];
+      if (!hull) return;
+
+      const editable = canEditData();
+      const disAttr = editable ? "" : "disabled";
+      const currentYard = hull.shipyardName || workspaceSettings.activeShipyard;
+
+      document.getElementById("indSummaryShipyardTag").textContent = currentYard;
+      document.getElementById("indSummaryHeading").textContent = `${hull.hullNo} — ${hull.vesselName} (Master Project Summary)`;
+
+      // Populate Shipyard dropdown on Individual Summary
+      const yardOptions = Array.from(new Set([currentYard, ...workspaceSettings.savedShipyards]));
+      const yardSelect = document.getElementById("indHullShipyardSelect");
+      yardSelect.innerHTML = yardOptions
+        .map(y => `<option value="${escapeHtml(y)}" ${y === currentYard ? "selected" : ""}>${escapeHtml(y)}</option>`)
+        .join("");
+
+      document.querySelectorAll(".hull-meta-input").forEach(inp => {
+        const key = inp.getAttribute("data-meta");
+        if (key !== "shipyardName") inp.value = hull[key] || "";
+        inp.disabled = !editable;
+      });
+
+      const metrics = computeHullMetrics(hull);
+      document.getElementById("indTotalCompletedBadge").textContent = `${metrics.totalCompletedPct.toFixed(2)}%`;
+      document.getElementById("indReqSendCount").textContent = metrics.reqSend;
+      document.getElementById("indReqPurchasedCount").textContent = metrics.reqPurchased;
+
+      document.getElementById("indSummaryTableBody").innerHTML = metrics.sectionStats
+        .map((st, idx) => {
+          const avgStr = st.avgPct.toFixed(1);
+          const weightedStr = st.weightedDone.toFixed(2);
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3 text-center font-bold text-slate-500">${idx + 1}</td>
+              <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtml(st.section)}</td>
+              <td class="py-2 px-3 text-center font-bold text-slate-700">${avgStr}%</td>
+              <td class="py-2 px-3 text-center">
+                <div class="inline-flex items-center">
+                  <input type="number" step="0.5" min="0" max="100" value="${st.weight}" ${disAttr} data-weight-sec="${escapeHtml(st.section)}" class="weightage-input w-14 text-center font-bold border border-slate-300 rounded px-1 py-0.5 focus:ring-1 focus:ring-sky-500 disabled:bg-slate-100" />
+                  <span class="ml-1 text-slate-500">%</span>
+                </div>
+              </td>
+              <td class="py-2 px-3 text-center font-extrabold text-sky-700 bg-sky-50/50">${weightedStr}%</td>
+              <td class="py-2 px-3 text-center text-slate-600">${st.startDate || "—"}</td>
+              <td class="py-2 px-3 text-center text-slate-600">${st.endDate || "—"}</td>
+              <td class="py-2 px-3">
+                <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
+                  <div class="bg-emerald-600 h-full rounded-full" style="width:${Math.min(100, st.avgPct)}%"></div>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      const weightWarn = Math.abs(metrics.totalWeight - 100) > 0.01 ? `<span class="text-amber-300 text-[11px] ml-1">(Should equal 100%)</span>` : "";
+
+      document.getElementById("indSummaryTableFoot").innerHTML = `
+        <tr>
+          <td colspan="3" class="py-2.5 px-3 text-right uppercase tracking-wider text-xs">Total Project Weightage & Overall Completion:</td>
+          <td class="py-2.5 px-3 text-center text-amber-300">${metrics.totalWeight.toFixed(0)}% ${weightWarn}</td>
+          <td class="py-2.5 px-3 text-center text-emerald-400 text-sm">${metrics.totalCompletedPct.toFixed(2)}%</td>
+          <td colspan="3" class="py-2.5 px-3 text-slate-300 font-normal text-[11px]">*Acceptance & Delivery upon Owner & Class Final Sign-off</td>
+        </tr>
+      `;
+
+      document.querySelectorAll(".hull-meta-input").forEach(inp => {
+        inp.onchange = async (e) => {
+          if (!canEditData()) return;
+          const k = e.target.getAttribute("data-meta");
+          hull[k] = e.target.value;
+          addActivityLog(`Updated ${hull.hullNo} ${k} → ${e.target.value}`);
+          await saveHull(hull);
+        };
+      });
+
+      document.querySelectorAll(".weightage-input").forEach(inp => {
+        inp.onchange = async (e) => {
+          if (!canEditData()) return;
+          const secKey = e.target.getAttribute("data-weight-sec");
+          if (!hull.sectionWeights) hull.sectionWeights = {};
+          hull.sectionWeights[secKey] = Number(e.target.value) || 0;
+          addActivityLog(`Changed weightage of ${secKey} to ${hull.sectionWeights[secKey]}%`);
+          await saveHull(hull);
+        };
+      });
+    }
+
+    // VIEW 3: Production & Reminder Schedule
+    function renderProductionPage() {
+      const hull = hullsMap[activeHullId];
+      if (!hull) return;
+
+      const prodYardName = hull.shipyardName || workspaceSettings.activeShipyard;
+      const prodPrintYardEl = document.getElementById("prodPrintShipyard");
+      const prodPrintHeadEl = document.getElementById("prodPrintHeading");
+      if (prodPrintYardEl) prodPrintYardEl.textContent = `${prodYardName} — Ref Date: ${referenceDateStr}`;
+      if (prodPrintHeadEl) prodPrintHeadEl.textContent = `${hull.hullNo} (${hull.vesselName}) — Production & Reminder Schedule`;
+
+      const editable = canEditData();
+      const disAttr = editable ? "" : "disabled";
+      const query = document.getElementById("prodSearchInput").value.trim().toLowerCase();
+      const statusFilter = document.getElementById("prodStatusFilter").value;
+
+      let minTime = Infinity, maxTime = -Infinity;
+      (hull.tasks || []).forEach(t => {
+        const s = parseDateLocal(t.startDate);
+        const e = parseDateLocal(t.endDate);
+        if (s && s.getTime() < minTime) minTime = s.getTime();
+        if (e && e.getTime() > maxTime) maxTime = e.getTime();
+      });
+      if (!isFinite(minTime) || !isFinite(maxTime) || maxTime <= minTime) {
+        minTime = parseDateLocal("2025-01-01").getTime();
+        maxTime = parseDateLocal("2025-05-01").getTime();
+      }
+      const spanMs = maxTime - minTime;
+
+      const sectionConfigs = [...STANDARD_SECTIONS];
+      (hull.tasks || []).forEach(t => {
+        if (!sectionConfigs.some(s => s.key === t.section)) {
+          sectionConfigs.push({ key: t.section, weightage: 0, stageType: "steel", labels: ["Stage 1 %", "Stage 2 %", "Stage 3 %", "QC %"] });
+        }
+      });
+
+      let html = "";
+      sectionConfigs.forEach(sec => {
+        const secTasks = (hull.tasks || []).filter(t => t.section === sec.key);
+        const secAvg = secTasks.length
+          ? (secTasks.reduce((a, b) => a + (Number(b.progress) || 0), 0) / secTasks.length).toFixed(1)
+          : "0.0";
+
+        const addTaskBtnHtml = editable
+          ? `<button data-add-task-sec="${escapeHtml(sec.key)}" class="no-print bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-bold px-2 py-0.5 rounded shrink-0">+ Add Task</button>`
+          : "";
+
+        html += `
+          <tr class="bg-sky-950 text-white font-bold">
+            <td class="py-2 px-3 sticky left-0 bg-sky-950 z-10 flex items-center justify-between gap-2">
+              <span class="truncate">${escapeHtml(sec.key)}</span>
+              ${addTaskBtnHtml}
+            </td>
+            <td class="py-2 px-2 text-center text-sky-300">Section Avg</td>
+            <td colspan="3" class="py-2 px-2 text-center text-slate-300 font-normal">${secTasks.length} Items</td>
+            <td class="py-2 px-2 text-center text-amber-300">${secAvg}%</td>
+            <td colspan="7" class="py-2 px-3 text-slate-300 font-normal text-[11px]">
+              Sub-stages: ${sec.labels.join(" | ")}
+            </td>
+          </tr>
+        `;
+
+        const filtered = secTasks.filter(t => {
+          const st = evaluateTaskStatus(t);
+          if (statusFilter !== "ALL" && st.code !== statusFilter) return false;
+          if (query && !t.description.toLowerCase().includes(query) && !(t.remarks || "").toLowerCase().includes(query)) return false;
+          return true;
+        });
+
+        filtered.forEach(task => {
+          const st = evaluateTaskStatus(task);
+          const dur = calcDurationDays(task.startDate, task.endDate);
+          const prog = Number(task.progress) || 0;
+          const compDays = Math.round((dur * prog) / 100);
+          const isSent = String(task.requisition || "").toLowerCase() === "send";
+
+          const sTime = parseDateLocal(task.startDate)?.getTime() || minTime;
+          const eTime = parseDateLocal(task.endDate)?.getTime() || sTime;
+          const leftPct = Math.max(0, Math.min(95, ((sTime - minTime) / spanMs) * 100));
+          const widthPct = Math.max(4, Math.min(100 - leftPct, ((eTime - sTime) / spanMs) * 100));
+
+          let barColor = "bg-sky-600";
+          if (st.code === "GREEN") barColor = "bg-green-600";
+          else if (st.code === "RED") barColor = "bg-red-600";
+          else if (st.code === "PURPLE") barColor = "bg-purple-700";
+          else if (st.code === "YELLOW") barColor = "bg-amber-400";
+
+          const stages = Array.isArray(task.stages) && task.stages.length ? task.stages : sec.labels.map(() => prog);
+          const stageInputs = sec.labels
+            .map((lbl, idx) => {
+              const v = stages[idx] ?? 0;
+              return `
+                <div class="inline-flex flex-col items-center" title="${escapeHtml(lbl)}">
+                  <span class="text-[9px] text-slate-400 leading-none mb-0.5">${escapeHtml(lbl.replace(" %", ""))}</span>
+                  <input type="number" min="0" max="100" value="${v}" ${disAttr} data-tid="${task.id}" data-stage-idx="${idx}" class="prod-stage-input w-11 text-center border border-slate-300 rounded px-0.5 py-0.5 bg-white text-[11px] disabled:bg-slate-100" />
+                </div>
+              `;
+            })
+            .join("");
+
+          const delBtnHtml = editable
+            ? `<button data-del-task="${task.id}" class="text-slate-400 hover:text-red-600 font-bold px-1">&times;</button>`
+            : `<span class="text-slate-300">—</span>`;
+
+          html += `
+            <tr class="hover:bg-slate-50 group">
+              <td class="py-1.5 px-3 border-r border-slate-200 sticky left-0 bg-white group-hover:bg-slate-50 z-10">
+                <input type="text" value="${escapeHtml(task.description)}" ${disAttr} data-tid="${task.id}" data-field="description" class="prod-field-input w-full font-medium text-slate-800 bg-transparent border-b border-transparent focus:border-sky-500 focus:outline-none" />
+              </td>
+              <td class="py-1.5 px-2 border-r border-slate-200 text-center ${st.cellClass}">
+                ${st.text}
+              </td>
+              <td class="py-1.5 px-2 border-r border-slate-200 text-center">
+                <input type="date" value="${task.startDate || ""}" ${disAttr} data-tid="${task.id}" data-field="startDate" class="prod-field-input text-xs bg-transparent focus:outline-none" />
+              </td>
+              <td class="py-1.5 px-2 border-r border-slate-200 text-center">
+                <input type="date" value="${task.endDate || ""}" ${disAttr} data-tid="${task.id}" data-field="endDate" class="prod-field-input text-xs bg-transparent focus:outline-none" />
+              </td>
+              <td class="py-1.5 px-2 border-r border-slate-200 text-center font-semibold text-slate-600">${dur}</td>
+              <td class="py-1.5 px-2 border-r border-slate-200 text-center">
+                <input type="number" min="0" max="100" value="${prog}" ${disAttr} data-tid="${task.id}" data-field="progress" class="prod-field-input w-12 text-center font-bold border border-slate-300 rounded px-1 py-0.5 disabled:bg-slate-100" />%
+              </td>
+              <td class="py-1.5 px-2 border-r border-slate-200 text-center text-slate-600">${compDays}</td>
+              <td class="py-1.5 px-2 border-r border-slate-200 text-center bg-slate-50/70">
+                <div class="flex items-center justify-center gap-1">${stageInputs}</div>
+              </td>
+              <td class="py-1.5 px-2 border-r border-slate-200 text-center ${isSent ? "bg-emerald-50/50" : "bg-amber-50/60"}">
+                <select ${disAttr} data-tid="${task.id}" data-field="requisition" class="prod-field-input text-xs font-bold rounded px-2 py-1 border ${isSent ? "border-emerald-300 text-emerald-800" : "border-amber-300 text-amber-900"} bg-white disabled:opacity-80">
+                  <option value="pending" ${!isSent ? "selected" : ""}>Pending</option>
+                  <option value="send" ${isSent ? "selected" : ""}>send</option>
+                </select>
+              </td>
+              <td class="py-1.5 px-2 border-r border-slate-200 text-center">
+                <select ${disAttr} data-tid="${task.id}" data-field="material" class="prod-field-input text-xs rounded px-1.5 py-1 border border-slate-200 bg-white disabled:opacity-80">
+                  <option value="N/A" ${task.material === "N/A" ? "selected" : ""}>N/A</option>
+                  <option value="Not Ordered" ${task.material === "Not Ordered" ? "selected" : ""}>Not Ordered</option>
+                  <option value="In Transit" ${task.material === "In Transit" ? "selected" : ""}>In Transit</option>
+                  <option value="In Store" ${task.material === "In Store" ? "selected" : ""}>In Store</option>
+                </select>
+              </td>
+              <td class="py-1.5 px-3 border-r border-slate-200">
+                <div class="w-full h-4 bg-slate-100 rounded relative overflow-hidden border border-slate-200">
+                  <div class="absolute top-0 bottom-0 ${barColor} rounded flex items-center justify-end pr-1" style="left:${leftPct}%; width:${widthPct}%;">
+                    <span class="text-[9px] font-bold text-white">${prog}%</span>
+                  </div>
+                </div>
+              </td>
+              <td class="py-1.5 px-2 border-r border-slate-200">
+                <input type="text" value="${escapeHtml(task.remarks || "")}" placeholder="Remarks..." ${disAttr} data-tid="${task.id}" data-field="remarks" class="prod-field-input text-xs w-28 bg-transparent border-b border-transparent focus:border-sky-500 focus:outline-none" />
+              </td>
+              <td class="py-1.5 px-2 text-center no-print">${delBtnHtml}</td>
+            </tr>
+          `;
+        });
+      });
+
+      document.getElementById("prodTableBody").innerHTML = html;
+
+      if (!editable) return;
+
+      document.querySelectorAll(".prod-field-input").forEach(el => {
+        el.onchange = async (e) => {
+          const tid = e.target.getAttribute("data-tid");
+          const field = e.target.getAttribute("data-field");
+          const task = hull.tasks.find(t => t.id === tid);
+          if (!task) return;
+          let val = e.target.value;
+          if (field === "progress") val = Math.max(0, Math.min(100, Number(val) || 0));
+          task[field] = val;
+          addActivityLog(`${hull.hullNo}: Updated ${field} on "${task.description.slice(0, 20)}..."`);
+          await saveHull(hull);
+        };
+      });
+
+      document.querySelectorAll(".prod-stage-input").forEach(el => {
+        el.onchange = async (e) => {
+          const tid = e.target.getAttribute("data-tid");
+          const idx = Number(e.target.getAttribute("data-stage-idx"));
+          const task = hull.tasks.find(t => t.id === tid);
+          if (!task) return;
+          if (!Array.isArray(task.stages)) task.stages = [];
+          task.stages[idx] = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+          const avg = Math.round(task.stages.reduce((a, b) => a + (Number(b) || 0), 0) / task.stages.length);
+          task.progress = avg;
+          addActivityLog(`${hull.hullNo}: Updated sub-stage → ${avg}%`);
+          await saveHull(hull);
+        };
+      });
+
+      document.querySelectorAll("[data-add-task-sec]").forEach(btn => {
+        btn.onclick = async (e) => {
+          const secKey = e.currentTarget.getAttribute("data-add-task-sec");
+          const secCfg = sectionConfigs.find(s => s.key === secKey);
+          const stageCount = secCfg ? secCfg.labels.length : 4;
+          hull.tasks.push({
+            id: "t-" + Date.now(),
+            section: secKey,
+            description: "New Activity — Click to edit",
+            startDate: referenceDateStr,
+            endDate: referenceDateStr,
+            stages: Array(stageCount).fill(0),
+            progress: 0,
+            requisition: "pending",
+            material: "N/A",
+            remarks: ""
+          });
+          addActivityLog(`${hull.hullNo}: Added new task in ${secKey}`);
+          await saveHull(hull);
+        };
+      });
+
+      document.querySelectorAll("[data-del-task]").forEach(btn => {
+        btn.onclick = async (e) => {
+          const tid = e.currentTarget.getAttribute("data-del-task");
+          hull.tasks = hull.tasks.filter(t => t.id !== tid);
+          addActivityLog(`${hull.hullNo}: Deleted a production task`);
+          await saveHull(hull);
+        };
+      });
+    }
+
+    // VIEW 4: Inspection & Tank Test Plan
+    function renderInspectionPage() {
+      const hull = hullsMap[activeHullId];
+      if (!hull) return;
+
+      const inspYardName = hull.shipyardName || workspaceSettings.activeShipyard;
+      const inspPrintEl = document.getElementById("inspPrintHullLabel");
+      if (inspPrintEl) inspPrintEl.textContent = `${inspYardName} | ${hull.hullNo} — ${hull.vesselName} | Report Date: ${referenceDateStr}`;
+
+      const editable = canEditData();
+      const disAttr = editable ? "" : "disabled";
+
+      document.getElementById("inspectionTableBody").innerHTML = (hull.inspections || [])
+        .map(ins => {
+          const stBadge =
+            ins.status === "Passed"
+              ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+              : ins.status === "Remarks not Complete"
+              ? "bg-amber-100 text-amber-900 border-amber-300"
+              : "bg-slate-100 text-slate-700 border-slate-300";
+
+          const delBtn = editable
+            ? `<button data-del-ins="${ins.id}" class="text-slate-400 hover:text-red-600 font-bold">&times;</button>`
+            : `<span class="text-slate-300">—</span>`;
+
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3">
+                <input type="text" value="${escapeHtml(ins.location)}" ${disAttr} data-iid="${ins.id}" data-ifield="location" class="ins-input font-semibold text-slate-800 bg-transparent border-b border-transparent focus:border-sky-500 focus:outline-none w-44" />
+              </td>
+              <td class="py-2 px-3">
+                <input type="text" value="${escapeHtml(ins.compartment)}" ${disAttr} data-iid="${ins.id}" data-ifield="compartment" class="ins-input font-bold text-slate-900 bg-transparent border-b border-transparent focus:border-sky-500 focus:outline-none w-40" />
+              </td>
+              <td class="py-2 px-3 text-center">
+                <input type="date" value="${ins.start || ""}" ${disAttr} data-iid="${ins.id}" data-ifield="start" class="ins-input text-xs bg-transparent" />
+              </td>
+              <td class="py-2 px-3 text-center">
+                <input type="date" value="${ins.end || ""}" ${disAttr} data-iid="${ins.id}" data-ifield="end" class="ins-input text-xs bg-transparent" />
+              </td>
+              <td class="py-2 px-3 text-center">
+                <input type="date" value="${ins.tankTest || ""}" ${disAttr} data-iid="${ins.id}" data-ifield="tankTest" class="ins-input text-xs bg-transparent" />
+              </td>
+              <td class="py-2 px-3 text-center">
+                <select ${disAttr} data-iid="${ins.id}" data-ifield="status" class="ins-input text-xs font-bold px-2.5 py-1 rounded border ${stBadge}">
+                  <option value="Pending" ${ins.status === "Pending" ? "selected" : ""}>Pending</option>
+                  <option value="Passed" ${ins.status === "Passed" ? "selected" : ""}>Passed</option>
+                  <option value="Remarks not Complete" ${ins.status === "Remarks not Complete" ? "selected" : ""}>Remarks not Complete</option>
+                </select>
+              </td>
+              <td class="py-2 px-3">
+                <input type="text" value="${escapeHtml(ins.remarks || "")}" placeholder="Notes..." ${disAttr} data-iid="${ins.id}" data-ifield="remarks" class="ins-input text-xs w-40 bg-transparent border-b border-transparent focus:border-sky-500 focus:outline-none" />
+              </td>
+              <td class="py-2 px-2 text-center no-print">${delBtn}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      if (!editable) return;
+
+      document.querySelectorAll(".ins-input").forEach(el => {
+        el.onchange = async (e) => {
+          const id = e.target.getAttribute("data-iid");
+          const field = e.target.getAttribute("data-ifield");
+          const item = hull.inspections.find(x => x.id === id);
+          if (!item) return;
+          item[field] = e.target.value;
+          addActivityLog(`${hull.hullNo}: Updated Inspection ${item.compartment}`);
+          await saveHull(hull);
+        };
+      });
+
+      document.querySelectorAll("[data-del-ins]").forEach(btn => {
+        btn.onclick = async (e) => {
+          const id = e.currentTarget.getAttribute("data-del-ins");
+          hull.inspections = hull.inspections.filter(x => x.id !== id);
+          await saveHull(hull);
+        };
+      });
+    }
+
+    // VIEW 5: Store & Requisition Checklist
+    function renderStorePage() {
+      const hull = hullsMap[activeHullId];
+      if (!hull) return;
+
+      const storeYardName = hull.shipyardName || workspaceSettings.activeShipyard;
+      const storePrintEl = document.getElementById("storePrintHullLabel");
+      if (storePrintEl) storePrintEl.textContent = `${storeYardName} | ${hull.hullNo} — ${hull.vesselName} | Report Date: ${referenceDateStr}`;
+
+      const editable = canEditData();
+      const disAttr = editable ? "" : "disabled";
+      const list = hull.store || [];
+
+      document.getElementById("storeTableBody").innerHTML = list
+        .map((st, idx) => {
+          const isSend = String(st.yardStatus).toLowerCase() === "send";
+          const isPurchased = String(st.hoStatus).toLowerCase() === "purchased";
+          const delBtn = editable
+            ? `<button data-del-store="${st.id}" class="text-slate-400 hover:text-red-600 font-bold">&times;</button>`
+            : `<span class="text-slate-300">—</span>`;
+
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3 text-center font-bold text-slate-500">${idx + 1}</td>
+              <td class="py-2 px-3">
+                <input type="date" value="${st.reqDate || ""}" ${disAttr} data-sid="${st.id}" data-sfield="reqDate" class="store-input text-xs bg-transparent" />
+              </td>
+              <td class="py-2 px-3">
+                <input type="text" value="${escapeHtml(st.reqNo)}" ${disAttr} data-sid="${st.id}" data-sfield="reqNo" class="store-input font-bold text-slate-900 bg-transparent border-b border-transparent focus:border-sky-500 focus:outline-none w-36" />
+              </td>
+              <td class="py-2 px-3">
+                <input type="text" value="${escapeHtml(st.item)}" ${disAttr} data-sid="${st.id}" data-sfield="item" class="store-input font-medium text-slate-800 bg-transparent border-b border-transparent focus:border-sky-500 focus:outline-none w-64" />
+              </td>
+              <td class="py-2 px-3 text-center">
+                <select ${disAttr} data-sid="${st.id}" data-sfield="yardStatus" class="store-input text-xs font-bold px-2.5 py-1 rounded border ${isSend ? "bg-sky-50 text-sky-800 border-sky-300" : "bg-amber-50 text-amber-800 border-amber-300"}">
+                  <option value="Pending" ${!isSend ? "selected" : ""}>Pending</option>
+                  <option value="send" ${isSend ? "selected" : ""}>send</option>
+                </select>
+              </td>
+              <td class="py-2 px-3 text-center">
+                <select ${disAttr} data-sid="${st.id}" data-sfield="hoStatus" class="store-input text-xs font-bold px-2.5 py-1 rounded border ${isPurchased ? "bg-emerald-50 text-emerald-800 border-emerald-300" : "bg-slate-100 text-slate-800 border-slate-300"}">
+                  <option value="Pending" ${st.hoStatus === "Pending" ? "selected" : ""}>Pending</option>
+                  <option value="In Process" ${st.hoStatus === "In Process" ? "selected" : ""}>In Process</option>
+                  <option value="Purchased" ${isPurchased ? "selected" : ""}>Purchased</option>
+                </select>
+              </td>
+              <td class="py-2 px-3 text-center">
+                <input type="date" value="${st.receivedDate || ""}" ${disAttr} data-sid="${st.id}" data-sfield="receivedDate" class="store-input text-xs bg-transparent" />
+              </td>
+              <td class="py-2 px-2 text-center no-print">${delBtn}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      const sendTotal = list.filter(s => String(s.yardStatus).toLowerCase() === "send").length;
+      const purchasedTotal = list.filter(s => String(s.hoStatus).toLowerCase() === "purchased").length;
+
+      document.getElementById("storeTableFoot").innerHTML = `
+        <tr>
+          <td colspan="4" class="py-2.5 px-3 text-right uppercase text-xs">Total Requisition Status:</td>
+          <td class="py-2.5 px-3 text-center text-sky-700">Send: ${sendTotal}</td>
+          <td class="py-2.5 px-3 text-center text-emerald-700">Purchased: ${purchasedTotal}</td>
+          <td colspan="2"></td>
+        </tr>
+      `;
+
+      if (!editable) return;
+
+      document.querySelectorAll(".store-input").forEach(el => {
+        el.onchange = async (e) => {
+          const id = e.target.getAttribute("data-sid");
+          const field = e.target.getAttribute("data-sfield");
+          const item = hull.store.find(x => x.id === id);
+          if (!item) return;
+          item[field] = e.target.value;
+          addActivityLog(`${hull.hullNo}: Updated Requisition ${item.reqNo}`);
+          await saveHull(hull);
+        };
+      });
+
+      document.querySelectorAll("[data-del-store]").forEach(btn => {
+        btn.onclick = async (e) => {
+          const id = e.currentTarget.getAttribute("data-del-store");
+          hull.store = hull.store.filter(x => x.id !== id);
+          await saveHull(hull);
+        };
+      });
+    }
+
+    // --- 7. Shipyard Name Manager Modal Rendering ---
+    function renderShipyardModalList() {
+      const container = document.getElementById("savedShipyardsList");
+      if (!container) return;
+      const active = workspaceSettings.activeShipyard;
+
+      container.innerHTML = workspaceSettings.savedShipyards
+        .map(name => {
+          const isAct = name === active;
+          return `
+            <div class="flex items-center justify-between p-2 rounded-lg border ${isAct ? "bg-sky-50 border-sky-400" : "bg-slate-50 border-slate-200"}">
+              <button data-select-yard="${escapeHtml(name)}" class="text-left flex-1 font-bold ${isAct ? "text-sky-900" : "text-slate-700"} hover:text-sky-700">
+                ${escapeHtml(name)} ${isAct ? '<span class="text-[10px] bg-sky-600 text-white px-1.5 py-0.5 rounded ml-1">Active</span>' : ""}
+              </button>
+              ${workspaceSettings.savedShipyards.length > 1
+                ? `<button data-del-yard="${escapeHtml(name)}" class="text-slate-400 hover:text-red-600 font-bold px-1.5" title="Remove from list">&times;</button>`
+                : ""}
+            </div>
+          `;
+        })
+        .join("");
+
+      container.querySelectorAll("[data-select-yard]").forEach(btn => {
+        btn.onclick = async (e) => {
+          const chosen = e.currentTarget.getAttribute("data-select-yard");
+          workspaceSettings.activeShipyard = chosen;
+          addActivityLog(`Switched active shipyard to "${chosen}"`);
+          showToast(`Active Shipyard: ${chosen}`);
+          await saveWorkspaceSettings();
+        };
+      });
+
+      container.querySelectorAll("[data-del-yard]").forEach(btn => {
+        btn.onclick = async (e) => {
+          const target = e.currentTarget.getAttribute("data-del-yard");
+          workspaceSettings.savedShipyards = workspaceSettings.savedShipyards.filter(x => x !== target);
+          if (workspaceSettings.activeShipyard === target) {
+            workspaceSettings.activeShipyard = workspaceSettings.savedShipyards[0] || "RADIANT SHIPYARD LTD.";
+          }
+          await saveWorkspaceSettings();
+        };
+      });
+    }
+
+    // --- 8. Share & Team Access Modal Rendering ---
+    function renderAuthorizedMembersList() {
+      const listEl = document.getElementById("authorizedMembersList");
+      if (!listEl) return;
+
+      const isAdmin = isAdminUser();
+      const adminEmail = workspaceSettings.adminEmail || getCurrentEmail();
+
+      let rowsHtml = `
+        <div class="flex items-center justify-between px-3 py-2.5 bg-amber-50/70">
+          <div>
+            <div class="font-bold text-slate-900">${escapeHtml(adminEmail)}</div>
+            <div class="text-[10px] text-amber-800">Workspace Owner (Full Control)</div>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-950 font-extrabold text-[10px] uppercase">Admin</span>
+        </div>
+      `;
+
+      (workspaceSettings.members || []).forEach(member => {
+        const controls = isAdmin
+          ? `
+            <div class="flex items-center gap-1.5">
+              <select data-member-role-email="${escapeHtml(member.email)}" class="member-role-change border border-slate-300 rounded px-2 py-1 text-[11px] font-bold bg-white">
+                <option value="editor" ${member.role === "editor" ? "selected" : ""}>Editor</option>
+                <option value="viewer" ${member.role === "viewer" ? "selected" : ""}>Viewer</option>
+              </select>
+              <button data-remove-member="${escapeHtml(member.email)}" class="text-slate-400 hover:text-red-600 font-bold px-1.5" title="Revoke access">&times;</button>
+            </div>
+          `
+          : `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold uppercase text-[10px]">${escapeHtml(member.role)}</span>`;
+
+        rowsHtml += `
+          <div class="flex items-center justify-between px-3 py-2 bg-white">
+            <div>
+              <div class="font-semibold text-slate-800">${escapeHtml(member.email)}</div>
+              <div class="text-[10px] text-slate-400">${member.role === "editor" ? "Can edit hulls & progress" : "Read-only viewer"}</div>
+            </div>
+            ${controls}
+          </div>
+        `;
+      });
+
+      listEl.innerHTML = rowsHtml;
+
+      if (!isAdmin) return;
+
+      listEl.querySelectorAll(".member-role-change").forEach(sel => {
+        sel.onchange = async (e) => {
+          const targetEmail = e.target.getAttribute("data-member-role-email");
+          const newRole = e.target.value;
+          const m = workspaceSettings.members.find(x => x.email === targetEmail);
+          if (m) {
+            m.role = newRole;
+            addActivityLog(`Changed ${targetEmail} role to ${newRole.toUpperCase()}`);
+            showToast(`${targetEmail} is now ${newRole.toUpperCase()}`);
+            await saveWorkspaceSettings();
+          }
+        };
+      });
+
+      listEl.querySelectorAll("[data-remove-member]").forEach(btn => {
+        btn.onclick = async (e) => {
+          const targetEmail = e.currentTarget.getAttribute("data-remove-member");
+          workspaceSettings.members = workspaceSettings.members.filter(x => x.email !== targetEmail);
+          addActivityLog(`Removed access for ${targetEmail}`);
+          showToast(`Removed ${targetEmail}`);
+          await saveWorkspaceSettings();
+        };
+      });
+    }
+
+    // --- 9. Event Listeners & Modals ---
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll(".tab-view").forEach(v => v.classList.add("hidden"));
+      const targetView = document.getElementById(`view-${tabName}`);
+      if (targetView) targetView.classList.remove("hidden");
+
+      document.querySelectorAll(".nav-tab-btn").forEach(btn => {
+        const isSelected = btn.getAttribute("data-tab") === tabName;
+        if (isSelected) {
+          btn.classList.remove("text-slate-300", "hover:bg-slate-700");
+          btn.classList.add("bg-sky-600", "text-white", "shadow");
+        } else {
+          btn.classList.add("text-slate-300", "hover:bg-slate-700");
+          btn.classList.remove("bg-sky-600", "text-white", "shadow");
+        }
+      });
+    }
+
+    document.querySelectorAll(".nav-tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+    });
+
+    hullSelector.addEventListener("change", (e) => {
+      activeHullId = e.target.value;
+      renderEverything();
+    });
+
+    referenceDateInput.addEventListener("change", (e) => {
+      if (e.target.value) {
+        referenceDateStr = e.target.value;
+        renderEverything();
+      }
+    });
+
+    document.getElementById("simSheetDateBtn").addEventListener("click", () => {
+      referenceDateStr = "2025-02-16";
+      referenceDateInput.value = referenceDateStr;
+      renderEverything();
+      showToast("Simulated Excel Sheet Date: 16-Feb-2025");
+    });
+
+    document.getElementById("resetTodayBtn").addEventListener("click", () => {
+      referenceDateStr = new Date().toISOString().split("T")[0];
+      referenceDateInput.value = referenceDateStr;
+      renderEverything();
+      showToast("Reference Date reset to Today");
+    });
+
+    // Google Sign-In / Switch Account
+    document.getElementById("googleSignInBtn").addEventListener("click", async () => {
+      if (!auth) {
+        showToast("Sign-in requires live cloud mode.");
+        return;
+      }
+      try {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        await signInWithPopup(auth, provider);
+        simulatedRole = "REAL";
+        document.getElementById("rolePreviewSimulator").value = "REAL";
+        showToast(`Signed in as ${auth.currentUser?.email}`);
+      } catch (err) {
+        console.error(err);
+        showToast("Sign-in popup closed or blocked.");
+      }
+    });
+
+    document.getElementById("restrictedSignOutBtn").addEventListener("click", async () => {
+      if (auth) {
+        try {
+          await signOut(auth);
+          await signInAnonymously(auth);
+        } catch (e) { console.error(e); }
+      }
+    });
+
+    document.getElementById("copyMyEmailForAdminBtn").addEventListener("click", () => {
+      const ta = document.createElement("textarea");
+      ta.value = getCurrentEmail();
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(`Copied "${getCurrentEmail()}" to clipboard!`);
+    });
+
+    // Shipyard Modal Open/Close/Save
+    const shipyardModal = document.getElementById("shipyardModal");
+    document.getElementById("openShipyardModalBtn").addEventListener("click", () => {
+      document.getElementById("customShipyardInput").value = workspaceSettings.activeShipyard;
+      shipyardModal.classList.remove("hidden");
+      shipyardModal.classList.add("flex");
+    });
+    document.getElementById("closeShipyardModalBtn").addEventListener("click", () => {
+      shipyardModal.classList.add("hidden");
+      shipyardModal.classList.remove("flex");
+    });
+    document.getElementById("saveCustomShipyardBtn").addEventListener("click", async () => {
+      const val = document.getElementById("customShipyardInput").value.trim();
+      if (!val) return;
+      if (!workspaceSettings.savedShipyards.includes(val)) {
+        workspaceSettings.savedShipyards.unshift(val);
+      }
+      workspaceSettings.activeShipyard = val;
+      shipyardModal.classList.add("hidden");
+      shipyardModal.classList.remove("flex");
+      addActivityLog(`Saved & activated Shipyard: "${val}"`);
+      showToast(`Shipyard "${val}" saved!`);
+      await saveWorkspaceSettings();
+    });
+
+    // Share & Access Modal Open/Close/Add
+    const shareModal = document.getElementById("shareModal");
+    document.getElementById("openShareModalBtn").addEventListener("click", () => {
+      shareModal.classList.remove("hidden");
+      shareModal.classList.add("flex");
+    });
+    document.getElementById("closeShareModalBtn").addEventListener("click", () => {
+      shareModal.classList.add("hidden");
+      shareModal.classList.remove("flex");
+    });
+
+    document.getElementById("addMemberAccessBtn").addEventListener("click", async () => {
+      if (!isAdminUser()) {
+        showToast("Only the Admin can invite or change roles.");
+        return;
+      }
+      const emailInput = document.getElementById("inviteEmailInput");
+      const roleSelect = document.getElementById("inviteRoleSelect");
+      const email = emailInput.value.trim().toLowerCase();
+      const role = roleSelect.value;
+
+      if (!email || !email.includes("@")) {
+        showToast("Please enter a valid email address.");
+        return;
+      }
+
+      const existing = workspaceSettings.members.find(m => m.email === email);
+      if (existing) {
+        existing.role = role;
+      } else {
+        workspaceSettings.members.push({ email, role });
+      }
+
+      emailInput.value = "";
+      addActivityLog(`Granted ${role.toUpperCase()} access to ${email}`);
+      showToast(`Added ${email} as ${role.toUpperCase()}`);
+      await saveWorkspaceSettings();
+    });
+
+    document.getElementById("rolePreviewSimulator").addEventListener("change", (e) => {
+      simulatedRole = e.target.value;
+      renderEverything();
+      showToast(`Previewing mode: ${simulatedRole.toUpperCase()}`);
+    });
+
+    document.getElementById("copyShareLinkBtn").addEventListener("click", () => {
+      const ta = document.createElement("textarea");
+      ta.value = window.location.href;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast("Workspace link copied! Colleagues can sign in with their invited email.");
+    });
+
+    // Production Filters & Add Buttons
+    document.getElementById("prodSearchInput").addEventListener("input", renderProductionPage);
+    document.getElementById("prodStatusFilter").addEventListener("change", renderProductionPage);
+
+    document.getElementById("addCustomSectionBtn").addEventListener("click", async () => {
+      if (!canEditData()) return;
+      const hull = hullsMap[activeHullId];
+      if (!hull) return;
+      const customName = `Custom Work Package #${(hull.tasks?.length || 0) + 1}`;
+      hull.tasks.push({
+        id: "t-" + Date.now(),
+        section: customName,
+        description: "New Activity — Click to edit",
+        startDate: referenceDateStr,
+        endDate: referenceDateStr,
+        stages: [0, 0, 0, 0],
+        progress: 0,
+        requisition: "pending",
+        material: "N/A",
+        remarks: ""
+      });
+      addActivityLog(`${hull.hullNo}: Added custom section "${customName}"`);
+      await saveHull(hull);
+    });
+
+    document.getElementById("addInspectionRowBtn").addEventListener("click", async () => {
+      if (!canEditData()) return;
+      const hull = hullsMap[activeHullId];
+      if (!hull) return;
+      hull.inspections.push({
+        id: "ins-" + Date.now(),
+        location: "MID Body",
+        compartment: "New Tank / Compartment",
+        start: referenceDateStr,
+        end: referenceDateStr,
+        tankTest: referenceDateStr,
+        status: "Pending",
+        remarks: ""
+      });
+      await saveHull(hull);
+    });
+
+    document.getElementById("addStoreRowBtn").addEventListener("click", async () => {
+      if (!canEditData()) return;
+      const hull = hullsMap[activeHullId];
+      if (!hull) return;
+      const nextNum = String((hull.store?.length || 0) + 1).padStart(3, "0");
+      hull.store.push({
+        id: "st-" + Date.now(),
+        reqDate: referenceDateStr,
+        reqNo: `REQ-${hull.hullNo}-${nextNum}`,
+        item: "New Material Requisition",
+        yardStatus: "Pending",
+        hoStatus: "Pending",
+        receivedDate: ""
+      });
+      await saveHull(hull);
+    });
+
+    // Add New Hull Modal
+    const newHullModal = document.getElementById("newHullModal");
+    const openNewModal = () => {
+      if (!canEditData()) {
+        showToast("Only Admin or Editors can add new hulls.");
+        return;
+      }
+      const sel = document.getElementById("newHullShipyardSelect");
+      sel.innerHTML = workspaceSettings.savedShipyards
+        .map(y => `<option value="${escapeHtml(y)}" ${y === workspaceSettings.activeShipyard ? "selected" : ""}>${escapeHtml(y)}</option>`)
+        .join("");
+      newHullModal.classList.remove("hidden");
+      newHullModal.classList.add("flex");
+    };
+    const closeNewModal = () => {
+      newHullModal.classList.add("hidden");
+      newHullModal.classList.remove("flex");
+    };
+    document.getElementById("openNewHullModalBtn").addEventListener("click", openNewModal);
+    document.getElementById("companyAddHullBtn").addEventListener("click", openNewModal);
+    document.getElementById("closeNewHullModalBtn").addEventListener("click", closeNewModal);
+    document.getElementById("cancelNewHullBtn").addEventListener("click", closeNewModal);
+
+    document.getElementById("newHullForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!canEditData()) return;
+      const shipyard = document.getElementById("newHullShipyardSelect").value;
+      const hullNo = document.getElementById("newHullNo").value.trim();
+      const vesselName = document.getElementById("newVesselName").value.trim();
+      const owner = document.getElementById("newHullOwner").value.trim();
+      const designer = document.getElementById("newHullDesigner").value.trim();
+      const delivery = document.getElementById("newHullDelivery").value.trim();
+      const includeTpl = document.getElementById("cloneTemplateCheck").checked;
+      if (!hullNo) return;
+
+      const created = buildTemplateHull(hullNo, vesselName, owner, designer, delivery, shipyard, includeTpl);
+      activeHullId = created.id;
+      closeNewModal();
+      document.getElementById("newHullForm").reset();
+      addActivityLog(`Created new Hull Project: ${hullNo} (${shipyard})`);
+      showToast(`Hull ${hullNo} added!`);
+      await saveHull(created);
+    });
+
+    // Delete Hull Modal
+    const delModal = document.getElementById("confirmDeleteModal");
+    document.getElementById("deleteHullBtn").addEventListener("click", () => {
+      if (!isAdminUser()) {
+        showToast("Only the Admin can delete a Hull project.");
+        return;
+      }
+      if (Object.keys(hullsMap).length <= 1) {
+        showToast("At least one Hull project must remain.");
+        return;
+      }
+      const h = hullsMap[activeHullId];
+      document.getElementById("confirmDeleteText").textContent = `Delete "${h.hullNo} (${h.vesselName})" and all its production, inspection & store records?`;
+      delModal.classList.remove("hidden");
+      delModal.classList.add("flex");
+    });
+    document.getElementById("cancelDeleteModalBtn").addEventListener("click", () => {
+      delModal.classList.add("hidden");
+      delModal.classList.remove("flex");
+    });
+    document.getElementById("confirmDeleteActionBtn").addEventListener("click", async () => {
+      if (!isAdminUser()) return;
+      const delId = activeHullId;
+      delete hullsMap[delId];
+      activeHullId = Object.keys(hullsMap)[0];
+      delModal.classList.add("hidden");
+      delModal.classList.remove("flex");
+      if (isFirebaseReady && currentUser && db) {
+        try {
+          await deleteDoc(doc(db, "artifacts", appId, "public", "data", "shipyard_hulls_v2", delId));
+        } catch (err) { console.error(err); }
+      }
+      showToast("Hull project deleted.");
+      renderEverything();
+    });
+
+    // CSV Exports
+    function downloadCsv(filename, headers, rows) {
+      const csv = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
+      const link = document.createElement("a");
+      link.setAttribute("href", encodeURI(csv));
+      link.setAttribute("download", filename);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    document.getElementById("exportCompanyCsvBtn").addEventListener("click", () => {
+      const rows = Object.values(hullsMap).map(h => {
+        const m = computeHullMetrics(h);
+        return [h.hullNo, h.vesselName, h.shipyardName || workspaceSettings.activeShipyard, h.owner, h.deliveryDate, `${m.totalCompletedPct.toFixed(2)}%`, m.reqSend, m.reqPurchased, m.yellowCount, m.redCount];
+      });
+      downloadCsv("Company_All_Hulls_Summary.csv", ["Hull No", "Vessel Name", "Shipyard", "Owner", "Delivery", "Overall %", "Req Send", "Req Purchased", "15d Alerts", "Overdue"], rows);
+      showToast("Company All-Hulls CSV downloaded!");
+    });
+
+    document.getElementById("exportIndSummaryCsvBtn").addEventListener("click", () => {
+      const h = hullsMap[activeHullId];
+      const m = computeHullMetrics(h);
+      const rows = m.sectionStats.map((s, i) => [i + 1, s.section, `${s.avgPct.toFixed(1)}%`, `${s.weight}%`, `${s.weightedDone.toFixed(2)}%`, s.startDate, s.endDate]);
+      downloadCsv(`${h.hullNo}_Individual_Summary.csv`, ["SL", "Event Description", "Section Avg %", "Weightage %", "Completed % of Total", "Start Date", "End Date"], rows);
+      showToast(`${h.hullNo} Summary CSV downloaded!`);
+    });
+
+    document.getElementById("exportProdCsvBtn").addEventListener("click", () => {
+      const h = hullsMap[activeHullId];
+      const rows = (h.tasks || []).map(t => {
+        const st = evaluateTaskStatus(t);
+        return [t.section, t.description, st.text, st.code, t.startDate, t.endDate, calcDurationDays(t.startDate, t.endDate), `${t.progress}%`, t.requisition, t.material, t.remarks];
+      });
+      downloadCsv(`${h.hullNo}_Production_Schedule.csv`, ["Section", "Event Description", "Reminder", "Color Code", "Start Date", "End Date", "Duration", "Progress %", "Requisition", "Material", "Remarks"], rows);
+      showToast(`${h.hullNo} Production CSV downloaded!`);
+    });
+
+    window.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
